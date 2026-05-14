@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block title %}Register — SpectraGuard{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-root {
+  min-height: calc(100vh - 64px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 2rem 1rem 4rem;
+  position: relative;
+}
+
+.auth-root::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 30%, rgba(0,212,255,0.055) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 35% at 80% 70%, rgba(124,159,255,0.04) 0%, transparent 70%);
+}
+
+.auth-card {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 460px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  animation: fadeUp 0.5s 0.1s both;
+}
+.auth-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.6;
+}
+
+.auth-head {
+  padding: 2.25rem 2.5rem 1.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.012);
+}
+.auth-logo {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--cyan), #0088cc);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 1.25rem;
+  box-shadow: 0 0 28px rgba(0,212,255,0.3);
+}
+.auth-logo svg { width: 24px; height: 24px; }
+.auth-title {
+  font-family: var(--ff-head); font-size: 1.5rem; font-weight: 800;
+  letter-spacing: -0.025em; color: var(--text); margin-bottom: 0.3rem;
+}
+.auth-sub { font-size: 0.82rem; color: var(--sub); }
+
+.auth-body { padding: 2rem 2.5rem 2.5rem; }
+
+/* Error list from server */
+.auth-errors {
+  background: rgba(255,58,92,0.07); border: 1px solid rgba(255,58,92,0.2);
+  border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;
+  position: relative;
+}
+.auth-errors ul { margin: 0; padding-left: 1.25rem; }
+.auth-errors li { color: var(--red); font-size: 0.82rem; margin-bottom: 0.2rem; }
+.auth-errors li:last-child { margin-bottom: 0; }
+.auth-errors-close {
+  position: absolute; top: 0.6rem; right: 0.75rem;
+  background: none; border: none; color: var(--red);
+  cursor: pointer; font-size: 1.1rem; opacity: 0.7;
+}
+.auth-errors-close:hover { opacity: 1; }
+
+.auth-group { margin-bottom: 1.2rem; }
+
+.auth-label {
+  display: block; margin-bottom: 0.45rem;
+  font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); font-family: monospace;
+}
+.auth-label .auth-opt {
+  color: var(--muted); font-size: 0.6rem; margin-left: 0.35rem; opacity: 0.6;
+}
+
+.auth-input-wrap { position: relative; }
+.auth-input {
+  width: 100%; padding: 0.75rem 1rem;
+  background: var(--lift); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  font-size: 0.9rem; font-family: var(--ff-body);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.auth-input:focus {
+  outline: none; border-color: var(--border-hi);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+}
+.auth-input::placeholder { color: var(--muted); }
+.auth-input.has-icon { padding-right: 2.75rem; }
+.auth-input.error {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(255,58,92,0.1);
+}
+.auth-input.valid {
+  border-color: rgba(0,229,160,0.4);
+}
+
+.auth-eye {
+  position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 0.85rem; padding: 0; transition: color 0.2s;
+}
+.auth-eye:hover { color: var(--text); }
+
+.auth-hint {
+  font-size: 0.72rem; color: var(--muted); margin-top: 0.4rem;
+  font-family: monospace; transition: color 0.2s;
+}
+.auth-hint.ok { color: var(--green); }
+
+.auth-error {
+  display: flex; align-items: center; gap: 0.4rem;
+  color: var(--red); font-size: 0.78rem; margin-top: 0.4rem;
+}
+
+.auth-btn {
+  width: 100%; padding: 0.8rem;
+  background: linear-gradient(135deg, var(--cyan), #0099dd);
+  color: var(--ink); border: none; border-radius: 8px;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  font-family: var(--ff-body);
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  box-shadow: 0 0 20px rgba(0,212,255,0.25);
+  transition: box-shadow 0.2s, transform 0.15s;
+  margin-top: 0.5rem;
+}
+.auth-btn:hover { box-shadow: 0 0 32px rgba(0,212,255,0.45); transform: translateY(-1px); }
+.auth-btn:active { transform: none; }
+
+.auth-foot {
+  text-align: center; padding-top: 1.5rem;
+  border-top: 1px solid var(--border); margin-top: 1.5rem;
+  font-size: 0.82rem; color: var(--sub);
+}
+.auth-foot a { color: var(--cyan); text-decoration: none; font-weight: 600; }
+.auth-foot a:hover { text-decoration: underline; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-root">
+  <div class="auth-card">
+
+    <div class="auth-head">
+      <div class="auth-logo">
+        <svg viewBox="0 0 18 18" fill="none">
+          <path d="M1 9h2l2-5 2 10 2-7 2 4 2-2h2" stroke="#07080e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="auth-title">Create account</div>
+      <div class="auth-sub">Join SpectraGuard to start detecting audio spoofs</div>
+    </div>
+
+    <div class="auth-body">
+
+      {% if errors %}
+      <div class="auth-errors" id="authErrors">
+        <button class="auth-errors-close" onclick="this.parentElement.style.display='none'">&times;</button>
+        <ul>
+          {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <form method="POST" id="registerForm">
+
+        <div class="auth-group">
+          <label class="auth-label" for="email">Email Address</label>
+          <input class="auth-input" type="email" id="email" name="email"
+                 value="{{ email or '' }}" placeholder="you@example.com" required>
+        </div>
+
+        <div class="auth-group">
+          <label class="auth-label" for="username">Username</label>
+          <input class="auth-input" type="text" id="username" name="username"
+                 value="{{ username or '' }}" placeholder="Choose a username" required>
+        </div>
+
+        <div class="auth-group">
+          <label class="auth-label" for="phone">Phone Number <span class="auth-opt">optional</span></label>
+          <input class="auth-input" type="tel" id="phone" name="phone"
+                 value="{{ phone or '' }}" placeholder="+1 555 123 4567">
+        </div>
+
+        <div class="auth-group">
+          <label class="auth-label" for="password">Password</label>
+          <div class="auth-input-wrap">
+            <input class="auth-input has-icon" type="password" id="password" name="password"
+                   placeholder="Create a strong password" required>
+            <button type="button" class="auth-eye" data-target="password" aria-label="Toggle password">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+          <div class="auth-hint" id="pwHint">8+ chars · 1 uppercase · 1 number</div>
+        </div>
+
+        <div class="auth-group">
+          <label class="auth-label" for="confirm_password">Confirm Password</label>
+          <div class="auth-input-wrap">
+            <input class="auth-input has-icon" type="password" id="confirm_password" name="confirm_password"
+                   placeholder="Repeat your password" required>
+            <button type="button" class="auth-eye" data-target="confirm_password" aria-label="Toggle confirm password">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="auth-btn">
+          <i class="fas fa-user-plus"></i> Create Account
+        </button>
+
+      </form>
+
+      <div class="auth-foot">
+        Already have an account? <a href="/login">Sign in here</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  // Toggle password visibility
+  document.querySelectorAll('.auth-eye').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const input = document.getElementById(this.dataset.target);
+      const icon  = this.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    });
+  });
+
+  // Live password strength
+  const pwInput   = document.getElementById('password');
+  const pwHint    = document.getElementById('pwHint');
+  pwInput.addEventListener('input', function () {
+    const v = this.value;
+    const ok = v.length >= 8 && /[A-Z]/.test(v) && /\d/.test(v);
+    pwHint.textContent = ok ? '✓ Strong password' : '8+ chars · 1 uppercase · 1 number';
+    pwHint.classList.toggle('ok', ok);
+    this.classList.toggle('valid', ok);
+    this.classList.remove('error');
+    this.closest('.auth-group').querySelector('.auth-error')?.remove();
+  });
+
+  // Live confirm match
+  const cfInput = document.getElementById('confirm_password');
+  cfInput.addEventListener('blur', function () {
+    if (pwInput.value && this.value && pwInput.value !== this.value) {
+      showError(this, 'Passwords do not match');
+    }
+  });
+
+  // Form submit validation
+  const form = document.getElementById('registerForm');
+  form.addEventListener('submit', function (e) {
+    clearErrors();
+    let valid = true;
+
+    const email    = document.getElementById('email');
+    const username = document.getElementById('username');
+    const phone    = document.getElementById('phone');
+    const pw       = document.getElementById('password');
+    const cf       = document.getElementById('confirm_password');
+
+    if (!email.value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) {
+      showError(email, 'Please enter a valid email address'); valid = false;
+    }
+    if (!username.value || username.value.length < 3) {
+      showError(username, 'Username must be at least 3 characters'); valid = false;
+    }
+    if (phone.value) {
+      const cleaned = phone.value.replace(/[\s\-()+]/g,'');
+      if (!/^\d{9,15}$/.test(cleaned)) {
+        showError(phone, 'Please enter a valid phone number'); valid = false;
+      }
+    }
+    if (!pw.value || pw.value.length < 8) {
+      showError(pw, 'Password must be at least 8 characters'); valid = false;
+    } else if (!/\d/.test(pw.value)) {
+      showError(pw, 'Password must contain at least one number'); valid = false;
+    } else if (!/[A-Z]/.test(pw.value)) {
+      showError(pw, 'Password must contain at least one uppercase letter'); valid = false;
+    }
+    if (pw.value !== cf.value) {
+      showError(cf, 'Passwords do not match'); valid = false;
+    }
+
+    if (!valid) e.preventDefault();
+  });
+
+  function showError(field, msg) {
+    field.classList.add('error');
+    field.classList.remove('valid');
+    const existing = field.closest('.auth-input-wrap, .auth-group')?.querySelector('.auth-error');
+    if (existing) existing.remove();
+    const el = document.createElement('div');
+    el.className = 'auth-error';
+    el.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${msg}`;
+    (field.closest('.auth-input-wrap') || field).after(el);
+  }
+
+  function clearErrors() {
+    document.querySelectorAll('.auth-error').forEach(e => e.remove());
+    document.querySelectorAll('.auth-input').forEach(f => f.classList.remove('error'));
+  }
+
+  document.querySelectorAll('.auth-input').forEach(input => {
+    input.addEventListener('input', function () {
+      this.classList.remove('error');
+      this.closest('.auth-input-wrap, .auth-group')?.querySelector('.auth-error')?.remove();
+    });
+  });
+});
+</script>
+{% endblock %}

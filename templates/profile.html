@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — SpectraGuard{% endblock %}
+
+{% block extra_css %}
+<style>
+.prof-root {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 5rem;
+  animation: fadeUp 0.5s 0.1s both;
+}
+.prof-hero {
+  text-align: center; padding: 3rem 2rem 2.5rem;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 16px; margin-bottom: 1.5rem;
+  position: relative; overflow: hidden;
+}
+.prof-hero::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.6;
+}
+.prof-hero-glow {
+  position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+  width: 300px; height: 300px; pointer-events: none;
+  background: radial-gradient(circle, rgba(0,212,255,0.06), transparent);
+}
+.prof-avatar {
+  width: 88px; height: 88px; border-radius: 50%;
+  background: var(--cyan-soft); border: 2px solid var(--border-hi);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 1.25rem; box-shadow: 0 0 32px var(--cyan-glow);
+  position: relative; z-index: 1;
+}
+.prof-avatar i { font-size: 2.25rem; color: var(--cyan); }
+.prof-username {
+  font-family: var(--ff-head); font-size: 1.75rem; font-weight: 800;
+  letter-spacing: -0.025em; color: var(--text); margin-bottom: 0.35rem;
+  position: relative; z-index: 1;
+}
+.prof-since { font-size: 0.78rem; color: var(--muted); font-family: monospace; letter-spacing: 0.08em; position: relative; z-index: 1; }
+.prof-badge {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  background: var(--green-soft); border: 1px solid rgba(0,229,160,0.22);
+  color: var(--green); border-radius: 100px;
+  padding: 0.3rem 1rem; font-size: 0.7rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  margin-top: 0.85rem; position: relative; z-index: 1;
+}
+.prof-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pls 2s infinite; }
+@keyframes pls { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+.prof-card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-bottom: 1.5rem; }
+.prof-card-head {
+  padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.015); display: flex; align-items: center; gap: 0.6rem;
+}
+.prof-card-head h3 { font-family: var(--ff-head); font-size: 0.875rem; font-weight: 700; color: var(--text); }
+.prof-card-icon {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: var(--cyan-soft); border: 1px solid rgba(0,212,255,0.15);
+  display: flex; align-items: center; justify-content: center; color: var(--cyan); font-size: 0.75rem;
+}
+.prof-fields { display: flex; flex-direction: column; }
+.prof-field {
+  display: grid; grid-template-columns: 160px 1fr; padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border); align-items: center; gap: 1rem; transition: background 0.18s;
+}
+.prof-field:last-child { border-bottom: none; }
+.prof-field:hover { background: var(--lift); }
+.prof-field-key { font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-family: monospace; display: flex; align-items: center; gap: 0.4rem; }
+.prof-field-key i { color: var(--cyan); font-size: 0.7rem; }
+.prof-field-val { font-size: 0.9rem; font-weight: 600; color: var(--text); word-break: break-all; }
+.prof-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; }
+.prof-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1.5rem;
+  border-radius: 8px; font-size: 0.875rem; font-weight: 600; cursor: pointer;
+  border: none; text-decoration: none; transition: all 0.18s; font-family: var(--ff-body);
+}
+.prof-btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.prof-btn-ghost:hover { border-color: var(--border-hi); background: var(--cyan-soft); transform: translateY(-1px); color: var(--text); }
+.prof-btn-primary { background: linear-gradient(135deg, var(--cyan), #0099dd); color: var(--ink); box-shadow: 0 0 18px rgba(0,212,255,0.25); }
+.prof-btn-primary:hover { box-shadow: 0 0 28px rgba(0,212,255,0.45); transform: translateY(-1px); color: var(--ink); }
+@keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="prof-root">
+  <div class="prof-hero">
+    <div class="prof-hero-glow"></div>
+    <div class="prof-avatar"><i class="fas fa-user"></i></div>
+    <div class="prof-username">{{ user_data['username'] }}</div>
+    <div class="prof-since">Member since {{ user_data['created_at'][:10] }}</div>
+    <div><span class="prof-badge"><span class="prof-badge-dot"></span> Active Account</span></div>
+  </div>
+
+  <div class="prof-card">
+    <div class="prof-card-head">
+      <div class="prof-card-icon"><i class="fas fa-id-card"></i></div>
+      <h3>Account Details</h3>
+    </div>
+    <div class="prof-fields">
+      <div class="prof-field">
+        <div class="prof-field-key"><i class="fas fa-envelope"></i> Email</div>
+        <div class="prof-field-val">{{ user_data['email'] }}</div>
+      </div>
+      <div class="prof-field">
+        <div class="prof-field-key"><i class="fas fa-user"></i> Username</div>
+        <div class="prof-field-val">{{ user_data['username'] }}</div>
+      </div>
+      {% if user_data['phone'] %}
+      <div class="prof-field">
+        <div class="prof-field-key"><i class="fas fa-phone"></i> Phone</div>
+        <div class="prof-field-val">{{ user_data['phone'] }}</div>
+      </div>
+      {% endif %}
+      <div class="prof-field">
+        <div class="prof-field-key"><i class="fas fa-calendar-plus"></i> Joined</div>
+        <div class="prof-field-val">{{ user_data['created_at'][:19].replace('T', ' ') }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prof-actions">
+    <a href="/dashboard" class="prof-btn prof-btn-primary"><i class="fas fa-chart-line"></i> Dashboard</a>
+    <a href="/full-history" class="prof-btn prof-btn-ghost"><i class="fas fa-clock-rotate-left"></i> My History</a>
+    <a href="/logout" class="prof-btn prof-btn-ghost"><i class="fas fa-right-from-bracket"></i> Sign out</a>
+  </div>
+</div>
+{% endblock %}

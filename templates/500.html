@@ -1,0 +1,17 @@
+<!-- templates/500.html -->
+{% extends "base.html" %}
+
+{% block title %}Server Error - SpectraGuard{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 4rem 2rem; color: white;">
+    <div style="font-size: 8rem; font-weight: bold; margin-bottom: 2rem;">500</div>
+    <h1 style="font-size: 2.5rem; margin-bottom: 1rem;">Server Error</h1>
+    <p style="font-size: 1.25rem; margin-bottom: 2rem; opacity: 0.9;">
+        Something went wrong on our end. Please try again later.
+    </p>
+    <a href="/" class="btn" style="width: auto; padding: 1rem 2rem;">
+        <i class="fas fa-home"></i> Back to Home
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,550 @@
+{% extends "base.html" %}
+
+{% block title %}Full History — SpectraGuard{% endblock %}
+
+{% block extra_css %}
+<style>
+:root {
+  --ink:        #07080e;
+  --deep:       #0b0d17;
+  --panel:      #10121f;
+  --lift:       #151829;
+  --border:     rgba(255,255,255,0.06);
+  --border-hi:  rgba(0,212,255,0.25);
+  --cyan:       #00d4ff;
+  --cyan-glow:  rgba(0,212,255,0.18);
+  --cyan-soft:  rgba(0,212,255,0.08);
+  --amber:      #f5a623;
+  --amber-glow: rgba(245,166,35,0.15);
+  --red:        #ff3a5c;
+  --red-soft:   rgba(255,58,92,0.10);
+  --green:      #00e5a0;
+  --green-soft: rgba(0,229,160,0.10);
+  --text:       #dde4f0;
+  --sub:        #cbd5e1;
+  --muted:      #cbd5e1;
+  --ff-head:    'Syne', sans-serif;
+  --ff-body:    'DM Sans', sans-serif;
+}
+
+.fh-root {
+  max-width: 1300px;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 5rem;
+}
+
+/* ── PAGE HEADER ── */
+.fh-header {
+  position: relative; overflow: hidden;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 16px; padding: 2.5rem;
+  margin-bottom: 1.5rem;
+  animation: fadeUp 0.5s 0.1s both;
+}
+.fh-header::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.6;
+}
+.fh-header-glow {
+  position: absolute; top: -80px; right: -60px;
+  width: 350px; height: 350px; pointer-events: none;
+  background: radial-gradient(circle, rgba(0,212,255,0.05), transparent);
+}
+.fh-pre {
+  font-family: var(--ff-head); font-size: 0.72rem; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--cyan); margin-bottom: 0.5rem;
+}
+.fh-title {
+  font-family: var(--ff-head); font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 800; letter-spacing: -0.025em; margin-bottom: 0.35rem;
+}
+.fh-title em { font-style: normal; color: var(--cyan); }
+.fh-sub { font-size: 0.875rem; color: var(--sub); margin-bottom: 2rem; }
+
+/* Stats row */
+.fh-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+}
+@media(max-width:600px){ .fh-stats{ grid-template-columns: 1fr 1fr; } }
+.fh-stat {
+  background: rgba(255,255,255,0.02); padding: 1.25rem;
+  text-align: center; transition: background 0.2s; cursor: default;
+}
+.fh-stat:hover { background: var(--lift); }
+.fh-stat-val {
+  font-family: var(--ff-head); font-size: 2rem; font-weight: 800; line-height: 1; margin-bottom: 0.3rem;
+}
+.fh-stat-val.c-cyan { color: var(--cyan); }
+.fh-stat-val.c-green { color: var(--green); }
+.fh-stat-val.c-red { color: var(--red); }
+.fh-stat-val.c-amber { color: var(--amber); }
+.fh-stat-lbl { font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-family: monospace; }
+
+/* ── FILTERS ── */
+.fh-filters {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  animation: fadeUp 0.5s 0.2s both;
+}
+.fh-filters-head {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem; border-bottom: 1px solid var(--border);
+}
+.fh-filters-head h3 {
+  font-family: var(--ff-head); font-size: 0.9rem; font-weight: 700;
+  display: flex; align-items: center; gap: 0.6rem;
+}
+.fh-filters-head h3 i { color: var(--cyan); }
+
+.fh-sort-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.fh-sort-btn {
+  padding: 0.4rem 1rem; border-radius: 6px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--sub); font-size: 0.78rem; font-weight: 600;
+  cursor: pointer; transition: all 0.18s;
+  display: flex; align-items: center; gap: 0.4rem;
+  font-family: var(--ff-body);
+}
+.fh-sort-btn:hover { border-color: var(--border-hi); color: var(--text); background: var(--cyan-soft); }
+.fh-sort-btn.active { background: var(--cyan); color: var(--ink); border-color: var(--cyan); }
+
+.fh-filter-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem; margin-bottom: 1.5rem;
+}
+.fh-filter-group { display: flex; flex-direction: column; gap: 0.5rem; }
+.fh-filter-group label {
+  font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); font-family: monospace;
+  display: flex; align-items: center; gap: 0.4rem;
+}
+.fh-filter-group label i { color: var(--cyan); }
+
+.fh-select, .fh-input {
+  background: var(--lift); border: 1px solid var(--border);
+  border-radius: 8px; padding: 0.65rem 1rem;
+  color: var(--text); font-size: 0.875rem; font-family: var(--ff-body);
+  transition: border-color 0.2s;
+  width: 100%;
+}
+.fh-select:focus, .fh-input:focus { outline: none; border-color: var(--border-hi); }
+.fh-select option { background: var(--panel); }
+.fh-date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+
+.fh-search-wrap { position: relative; }
+.fh-search-wrap .fh-input { padding-right: 2.5rem; }
+.fh-search-wrap i { position: absolute; right: 0.9rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 0.8rem; }
+
+/* Export strip */
+.fh-export-row {
+  display: flex; gap: 0.75rem; flex-wrap: wrap;
+  padding-top: 1.25rem; border-top: 1px solid var(--border);
+}
+
+/* Buttons */
+.fh-btn {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.55rem 1.2rem; border-radius: 7px; border: none;
+  font-size: 0.825rem; font-weight: 600; cursor: pointer;
+  transition: all 0.18s; text-decoration: none; font-family: var(--ff-body);
+}
+.fh-btn-primary { background: linear-gradient(135deg,var(--cyan),#0099dd); color: var(--ink); box-shadow: 0 0 16px rgba(0,212,255,0.22); }
+.fh-btn-primary:hover { box-shadow: 0 0 26px rgba(0,212,255,0.42); transform: translateY(-1px); color: var(--ink); }
+.fh-btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.fh-btn-ghost:hover { border-color: var(--border-hi); background: var(--cyan-soft); transform: translateY(-1px); color: var(--text); }
+.fh-btn-sm { padding: 0.35rem 0.9rem; font-size: 0.75rem; }
+
+/* ── TABLE ── */
+.fh-table {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+  animation: fadeUp 0.5s 0.3s both;
+}
+.fh-table-head {
+  display: grid; grid-template-columns: 2.5fr 1.25fr 1fr 1.25fr 0.75fr;
+  padding: 0.85rem 1.5rem; gap: 1rem;
+  background: rgba(255,255,255,0.02);
+  border-bottom: 1px solid var(--border);
+}
+.fh-th {
+  font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); font-family: monospace; cursor: pointer;
+  display: flex; align-items: center; gap: 0.35rem;
+  transition: color 0.2s; user-select: none;
+}
+.fh-th:hover { color: var(--cyan); }
+.fh-th.sort-active { color: var(--cyan); }
+.fh-th i { font-size: 0.6rem; opacity: 0.5; }
+.fh-th.sort-active i { opacity: 1; }
+
+.fh-row {
+  display: grid; grid-template-columns: 2.5fr 1.25fr 1fr 1.25fr 0.75fr;
+  padding: 1rem 1.5rem; gap: 1rem;
+  border-bottom: 1px solid var(--border);
+  align-items: center; cursor: pointer;
+  transition: background 0.18s, transform 0.18s;
+}
+.fh-row:last-child { border-bottom: none; }
+.fh-row:hover { background: var(--lift); transform: translateX(3px); }
+
+/* File cell */
+.fh-file { display: flex; align-items: center; gap: 0.75rem; }
+.fh-file-icon {
+  width: 38px; height: 38px; border-radius: 9px; flex-shrink: 0;
+  background: var(--cyan-soft); border: 1px solid rgba(0,212,255,0.15);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--cyan); font-size: 0.9rem;
+}
+.fh-filename { font-weight: 600; font-size: 0.875rem; word-break: break-word; margin-bottom: 0.2rem; }
+.fh-filemeta { font-size: 0.7rem; color: var(--sub); display: flex; align-items: center; gap: 0.5rem; }
+.fh-partial-tag {
+  font-size: 0.65rem; color: var(--amber);
+  background: var(--amber-glow); border: 1px solid rgba(245,166,35,0.2);
+  padding: 0.15rem 0.55rem; border-radius: 4px; font-weight: 600;
+}
+
+/* Verdict badge */
+.fh-verdict {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.3rem 0.85rem; border-radius: 100px;
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; font-family: var(--ff-head); white-space: nowrap;
+}
+.fh-verdict.genuine { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,229,160,0.2); }
+.fh-verdict.fake    { background: var(--red-soft);   color: var(--red);   border: 1px solid rgba(255,58,92,0.2); }
+.fh-verdict.partial { background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(245,166,35,0.2); }
+
+/* Mini confidence */
+.fh-conf-val { font-family: var(--ff-head); font-size: 0.95rem; font-weight: 800; margin-bottom: 0.3rem; }
+.fh-conf-track { height: 4px; background: rgba(255,255,255,0.07); border-radius: 2px; overflow: hidden; }
+.fh-conf-fill { height: 100%; border-radius: 2px; }
+
+/* Date */
+.fh-date-val { font-size: 0.82rem; font-weight: 600; margin-bottom: 0.15rem; }
+.fh-time-val { font-size: 0.72rem; color: var(--muted); font-family: monospace; }
+
+/* Actions */
+.fh-row-actions { display: flex; gap: 0.4rem; justify-content: flex-end; }
+
+/* No data */
+.fh-empty {
+  text-align: center; padding: 5rem 2rem;
+}
+.fh-empty-icon { font-size: 2.5rem; color: var(--muted); margin-bottom: 1.25rem; }
+.fh-empty h3 { font-family: var(--ff-head); font-size: 1.2rem; font-weight: 800; margin-bottom: 0.5rem; }
+.fh-empty p { font-size: 0.875rem; color: var(--sub); margin-bottom: 1.5rem; }
+
+.fh-back { text-align: center; margin-top: 2.5rem; }
+
+@media(max-width:800px) {
+  .fh-table-head { display: none; }
+  .fh-row { grid-template-columns: 1fr; border-bottom: 2px solid var(--border); gap: 0.75rem; }
+  .fh-row:hover { transform: none; }
+}
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fh-root">
+
+  <!-- ── PAGE HEADER ── -->
+  <div class="fh-header">
+    <div class="fh-header-glow"></div>
+    <div class="fh-pre">Records</div>
+    <div class="fh-title">Analysis <em>History</em></div>
+    <div class="fh-sub">View and manage all your audio analysis results</div>
+
+    {% set ns = namespace(real=0, fake=0, partial=0) %}
+    {% for record in history %}
+      {% if record.prediction == 'REAL' %}{% set ns.real = ns.real + 1 %}
+      {% elif record.prediction == 'FAKE' %}{% set ns.fake = ns.fake + 1 %}
+      {% elif record.prediction == 'PARTIAL_SPOOF' %}{% set ns.partial = ns.partial + 1 %}{% endif %}
+    {% endfor %}
+
+    <div class="fh-stats">
+      <div class="fh-stat"><div class="fh-stat-val c-cyan">{{ history|length }}</div><div class="fh-stat-lbl">Total</div></div>
+      <div class="fh-stat"><div class="fh-stat-val c-green">{{ ns.real }}</div><div class="fh-stat-lbl">Real</div></div>
+      <div class="fh-stat"><div class="fh-stat-val c-red">{{ ns.fake }}</div><div class="fh-stat-lbl">Fake</div></div>
+      <div class="fh-stat"><div class="fh-stat-val c-amber">{{ ns.partial }}</div><div class="fh-stat-lbl">Partial Spoof</div></div>
+    </div>
+  </div>
+
+  <!-- ── FILTERS ── -->
+  <div class="fh-filters">
+    <div class="fh-filters-head">
+      <h3><i class="fas fa-sliders-h"></i> Filter &amp; Sort</h3>
+      <div class="fh-sort-row">
+        <button class="fh-sort-btn active" data-sort="date" data-order="desc"><i class="fas fa-calendar-alt"></i> Newest</button>
+        <button class="fh-sort-btn" data-sort="confidence" data-order="desc"><i class="fas fa-chart-line"></i> Confidence</button>
+        <button class="fh-sort-btn" data-sort="filename" data-order="asc"><i class="fas fa-sort-alpha-down"></i> A–Z</button>
+      </div>
+    </div>
+
+    <div class="fh-filter-grid">
+      <div class="fh-filter-group">
+        <label><i class="fas fa-tag"></i> Detection Type</label>
+        <select id="filterPrediction" class="fh-select">
+          <option value="all">All Detections</option>
+          <option value="REAL">Real Only</option>
+          <option value="FAKE">Fake Only</option>
+          <option value="PARTIAL">Partial Spoof Only</option>
+        </select>
+      </div>
+      <div class="fh-filter-group">
+        <label><i class="fas fa-percentage"></i> Confidence Level</label>
+        <select id="filterConfidence" class="fh-select">
+          <option value="all">Any Confidence</option>
+          <option value="high">High (80%+)</option>
+          <option value="medium">Medium (60–80%)</option>
+          <option value="low">Low (Below 60%)</option>
+        </select>
+      </div>
+      <div class="fh-filter-group">
+        <label><i class="fas fa-calendar"></i> Date Range</label>
+        <div class="fh-date-row">
+          <input type="date" id="filterDateFrom" class="fh-input">
+          <input type="date" id="filterDateTo"   class="fh-input">
+        </div>
+      </div>
+      <div class="fh-filter-group">
+        <label><i class="fas fa-search"></i> Search Files</label>
+        <div class="fh-search-wrap">
+          <input type="text" id="filterSearch" class="fh-input" placeholder="Search by filename…">
+          <i class="fas fa-search"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="fh-export-row">
+      <button class="fh-btn fh-btn-primary" onclick="exportToCSV()"><i class="fas fa-file-csv"></i> Export CSV</button>
+      <button class="fh-btn fh-btn-ghost" onclick="exportToJSON()"><i class="fas fa-file-code"></i> Export JSON</button>
+      <button class="fh-btn fh-btn-ghost" onclick="clearFilters()"><i class="fas fa-redo"></i> Clear Filters</button>
+    </div>
+  </div>
+
+  <!-- ── TABLE ── -->
+  <div class="fh-table">
+    <div class="fh-table-head">
+      <div class="fh-th" data-sort="filename">File <i class="fas fa-sort"></i></div>
+      <div class="fh-th" data-sort="prediction">Prediction <i class="fas fa-sort"></i></div>
+      <div class="fh-th" data-sort="confidence">Confidence <i class="fas fa-sort"></i></div>
+      <div class="fh-th" data-sort="date">Date &amp; Time <i class="fas fa-sort"></i></div>
+      <div class="fh-th">Actions</div>
+    </div>
+
+    {% if history %}
+    <div id="historyRows">
+      {% for record in history %}
+        {% set confidence = record.confidence | float %}
+        {% set is_partial = record.prediction == 'PARTIAL_SPOOF' %}
+        {% set segs = record.details.prediction_details.spoof_segments if record.details and record.details.prediction_details else [] %}
+        {% set pred_key = 'PARTIAL' if is_partial else record.prediction %}
+        {% if is_partial %}{% set badge_class = 'partial' %}{% set display_pred = 'PARTIAL' %}{% set badge_icon = 'exclamation-triangle' %}
+        {% elif record.prediction == 'REAL' %}{% set badge_class = 'genuine' %}{% set display_pred = 'REAL' %}{% set badge_icon = 'check-circle' %}
+        {% else %}{% set badge_class = 'fake' %}{% set display_pred = 'FAKE' %}{% set badge_icon = 'times-circle' %}{% endif %}
+        {% set duration = 'N/A' %}
+        {% if record.details and record.details.audio_features and record.details.audio_features.duration %}
+          {% set duration = "%.2f"|format(record.details.audio_features.duration|float) %}
+        {% endif %}
+
+        <div class="fh-row"
+             data-prediction="{{ pred_key }}"
+             data-confidence="{{ confidence }}"
+             data-date="{{ record.created_at }}"
+             data-filename="{{ record.filename }}"
+             data-duration="{{ duration }}"
+             onclick="window.location.href='/analysis/{{ record.id }}'">
+
+          <!-- File -->
+          <div>
+            <div class="fh-file">
+              <div class="fh-file-icon"><i class="fas fa-file-audio"></i></div>
+              <div>
+                <div class="fh-filename">{{ record.filename | truncate(42) }}</div>
+                <div class="fh-filemeta">
+                  <span><i class="fas fa-clock"></i> {% if duration != 'N/A' %}{{ duration }}s{% else %}N/A{% endif %}</span>
+                  {% if is_partial %}<span class="fh-partial-tag"><i class="fas fa-cut"></i> Partial Spoof</span>{% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Prediction -->
+          <div>
+            <span class="fh-verdict {{ badge_class }}">
+              <i class="fas fa-{{ badge_icon }}"></i> {{ display_pred }}
+            </span>
+            {% if is_partial %}<div style="font-size:0.68rem;color:var(--muted);margin-top:0.35rem;font-family:monospace;">{{ segs|length }} segment{{ 's' if segs|length != 1 }}</div>{% endif %}
+          </div>
+
+          <!-- Confidence -->
+          <div>
+            <div class="fh-conf-val" style="color:{% if confidence >= 80 %}var(--green){% elif confidence >= 60 %}var(--amber){% else %}var(--red){% endif %}">{{ "%.1f"|format(confidence) }}%</div>
+            <div class="fh-conf-track">
+              <div class="fh-conf-fill" style="width:{{ [confidence,100]|min }}%;background:{% if confidence >= 80 %}var(--green){% elif confidence >= 60 %}var(--amber){% else %}var(--red){% endif %};"></div>
+            </div>
+          </div>
+
+          <!-- Date -->
+          <div>
+            {% if record.created_at %}
+            <div class="fh-date-val">{{ record.created_at.split(' ')[0] }}</div>
+            <div class="fh-time-val">{% if ' ' in record.created_at %}{{ record.created_at.split(' ')[1][:5] }}{% endif %}</div>
+            {% else %}<div class="fh-date-val">N/A</div>{% endif %}
+          </div>
+
+          <!-- Actions -->
+          <div>
+            <div class="fh-row-actions" onclick="event.stopPropagation()">
+              <a href="{{ url_for('analysis_detail', record_id=record.id) }}" class="fh-btn fh-btn-ghost fh-btn-sm" title="View">
+                <i class="fas fa-eye"></i>
+              </a>
+              <a href="{{ url_for('download_report', record_id=record.id) }}" class="fh-btn fh-btn-ghost fh-btn-sm" title="PDF">
+                <i class="fas fa-download"></i>
+              </a>
+            </div>
+          </div>
+
+        </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="fh-empty">
+      <div class="fh-empty-icon"><i class="fas fa-history"></i></div>
+      <h3>No Analysis History</h3>
+      <p>You haven't analysed any audio files yet. Upload or record audio to see history here.</p>
+      <a href="{{ url_for('dashboard') }}" class="fh-btn fh-btn-primary"><i class="fas fa-microphone-alt"></i> Start Analysing</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="fh-back">
+    <a href="{{ url_for('dashboard') }}" class="fh-btn fh-btn-ghost"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const fp = document.getElementById('filterPrediction');
+    const fc = document.getElementById('filterConfidence');
+    const fd1 = document.getElementById('filterDateFrom');
+    const fd2 = document.getElementById('filterDateTo');
+    const fs = document.getElementById('filterSearch');
+    let currentSort = { field: 'date', order: 'desc' };
+
+    const today = new Date().toISOString().split('T')[0];
+    const lastWeek = new Date(); lastWeek.setDate(lastWeek.getDate() - 7);
+    fd1.value = lastWeek.toISOString().split('T')[0];
+    fd2.value = today;
+
+    function getRows() { return Array.from(document.querySelectorAll('.fh-row')); }
+
+    function filterRows() {
+        const pred = fp.value, conf = fc.value;
+        const dFrom = fd1.value, dTo = fd2.value;
+        const search = fs.value.toLowerCase();
+        getRows().forEach(row => {
+            const rPred = row.dataset.prediction || '';
+            const rConf = parseFloat(row.dataset.confidence) || 0;
+            const rDate = (row.dataset.date || '').split(' ')[0];
+            const rFile = (row.dataset.filename || '').toLowerCase();
+            let show = true;
+            if (pred !== 'all') {
+                if (pred === 'PARTIAL' && !rPred.includes('PARTIAL')) show = false;
+                else if (pred !== 'PARTIAL' && rPred !== pred) show = false;
+            }
+            if (conf === 'high'   && rConf < 80) show = false;
+            if (conf === 'medium' && (rConf < 60 || rConf >= 80)) show = false;
+            if (conf === 'low'    && rConf >= 60) show = false;
+            if (dFrom && rDate < dFrom) show = false;
+            if (dTo   && rDate > dTo)   show = false;
+            if (search && !rFile.includes(search)) show = false;
+            row.style.display = show ? 'grid' : 'none';
+        });
+        sortRows(currentSort.field, currentSort.order);
+    }
+
+    function sortRows(field, order) {
+        currentSort = { field, order };
+        const rows = getRows().filter(r => r.style.display !== 'none');
+        rows.sort((a, b) => {
+            let av, bv;
+            if (field === 'filename')   { av = (a.dataset.filename||'').toLowerCase(); bv = (b.dataset.filename||'').toLowerCase(); }
+            else if (field === 'prediction') { const m={FAKE:0,PARTIAL:1,REAL:2}; av=m[a.dataset.prediction]??3; bv=m[b.dataset.prediction]??3; }
+            else if (field === 'confidence') { av = parseFloat(a.dataset.confidence)||0; bv = parseFloat(b.dataset.confidence)||0; }
+            else { av = new Date(a.dataset.date||0); bv = new Date(b.dataset.date||0); }
+            if (order === 'asc') return av < bv ? -1 : av > bv ? 1 : 0;
+            return av > bv ? -1 : av < bv ? 1 : 0;
+        });
+        const container = document.getElementById('historyRows');
+        if (container) rows.forEach(r => container.appendChild(r));
+
+        document.querySelectorAll('.fh-th[data-sort]').forEach(h => {
+            h.classList.remove('sort-active');
+            const icon = h.querySelector('i'); icon.className = 'fas fa-sort';
+            if (h.dataset.sort === field) { h.classList.add('sort-active'); icon.className = order === 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down'; }
+        });
+        document.querySelectorAll('.fh-sort-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.sort === field && btn.dataset.order === order);
+        });
+    }
+
+    [fp, fc, fs].forEach(el => { el.addEventListener('change', filterRows); el.addEventListener('input', filterRows); });
+    [fd1, fd2].forEach(el => el.addEventListener('change', filterRows));
+    document.querySelectorAll('.fh-sort-btn').forEach(btn => btn.addEventListener('click', () => sortRows(btn.dataset.sort, btn.dataset.order)));
+    document.querySelectorAll('.fh-th[data-sort]').forEach(h => h.addEventListener('click', () => {
+        const newOrder = (currentSort.field === h.dataset.sort && currentSort.order === 'desc') ? 'asc' : 'desc';
+        sortRows(h.dataset.sort, newOrder);
+    }));
+    filterRows();
+});
+
+window.clearFilters = function() {
+    document.getElementById('filterPrediction').value = 'all';
+    document.getElementById('filterConfidence').value = 'all';
+    document.getElementById('filterSearch').value = '';
+    const today = new Date().toISOString().split('T')[0];
+    const lastWeek = new Date(); lastWeek.setDate(lastWeek.getDate() - 7);
+    document.getElementById('filterDateFrom').value = lastWeek.toISOString().split('T')[0];
+    document.getElementById('filterDateTo').value = today;
+    document.getElementById('filterPrediction').dispatchEvent(new Event('change'));
+};
+
+function getVisibleRows() { return Array.from(document.querySelectorAll('.fh-row')).filter(r => r.style.display !== 'none'); }
+
+window.exportToCSV = function() {
+    const rows = getVisibleRows();
+    if (!rows.length) { alert('No data to export'); return; }
+    const lines = [['Filename','Detection','Confidence %','Date','Time','Duration','Partial Spoof'].join(',')];
+    rows.forEach(row => {
+        const dt = (row.dataset.date||'').split(' ');
+        lines.push([`"${(row.dataset.filename||'').replace(/"/g,'""')}"`, row.dataset.prediction||'', row.dataset.confidence||'', dt[0]||'', dt[1]||'', row.dataset.duration||'N/A', row.dataset.prediction.includes('PARTIAL')?'Yes':'No'].join(','));
+    });
+    triggerDownload(new Blob([lines.join('\n')],{type:'text/csv;charset=utf-8;'}), `SpectraGuard_history_${new Date().toISOString().split('T')[0]}.csv`);
+};
+
+window.exportToJSON = function() {
+    const rows = getVisibleRows();
+    if (!rows.length) { alert('No data to export'); return; }
+    const data = rows.map(row => { const dt=(row.dataset.date||'').split(' '); const conf=parseFloat(row.dataset.confidence)||0; return {filename:row.dataset.filename||'',detection_result:row.dataset.prediction||'',confidence:conf,confidence_level:conf>=80?'high':conf>=60?'medium':'low',date:dt[0]||'',time:dt[1]||'',duration:row.dataset.duration||'N/A',partial_spoof:row.dataset.prediction.includes('PARTIAL')}; });
+    const payload = {export_date:new Date().toISOString(),total_records:data.length,summary:{real:data.filter(d=>d.detection_result==='REAL').length,fake:data.filter(d=>d.detection_result==='FAKE').length,partial:data.filter(d=>d.partial_spoof).length},records:data};
+    triggerDownload(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),`SpectraGuard_history_${new Date().toISOString().split('T')[0]}.json`);
+};
+
+function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

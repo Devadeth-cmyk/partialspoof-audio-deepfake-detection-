@@ -1,0 +1,940 @@
+{% extends "base.html" %}
+
+{% block title %}SpectraGuard — Voice Authenticity Detection{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --ink:         #07080e;
+  --deep:        #0b0d17;
+  --panel:       #10121f;
+  --lift:        #151829;
+  --border:      rgba(255,255,255,0.06);
+  --border-hi:   rgba(0,212,255,0.25);
+  --cyan:        #00d4ff;
+  --cyan-glow:   rgba(0,212,255,0.18);
+  --cyan-soft:   rgba(0,212,255,0.08);
+  --amber:       #f5a623;
+  --amber-glow:  rgba(245,166,35,0.15);
+  --red:         #ff3a5c;
+  --red-soft:    rgba(255,58,92,0.10);
+  --green:       #00e5a0;
+  --green-soft:  rgba(0,229,160,0.10);
+  --text:        #dde4f0;
+  --sub:         #cbd5e1;
+  --muted:       #cbd5e1;
+
+  --ff-head:     'Syne', sans-serif;
+  --ff-body:     'DM Sans', sans-serif;
+}
+
+/* ── GLOBAL ─────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+/* Override any base.html body styles on this page */
+body {
+  background: var(--ink) !important;
+  color: var(--text);
+  font-family: var(--ff-body);
+  overflow-x: hidden;
+}
+
+/* Noise grain overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 900;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  opacity: 0.5;
+}
+
+/* ── NAV ─────────────────────────────────────── */
+.hp-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  padding: 1.1rem 3rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(7,8,14,0.75);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
+  animation: navIn 0.5s ease both;
+}
+@keyframes navIn { from{transform:translateY(-100%);opacity:0} to{transform:none;opacity:1} }
+
+.hp-nav-logo {
+  display: flex; align-items: center; gap: 0.65rem;
+  text-decoration: none;
+}
+.hp-nav-logomark {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--cyan) 0%, #0088cc 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 18px var(--cyan-glow);
+}
+.hp-nav-logomark svg { width: 18px; height: 18px; }
+.hp-nav-wordmark {
+  font-family: var(--ff-head);
+  font-weight: 800; font-size: 1.1rem;
+  letter-spacing: -0.02em; color: var(--text);
+}
+.hp-nav-wordmark b { color: var(--cyan); font-weight: 800; }
+
+.hp-nav-links {
+  display: flex; align-items: center; gap: 0.25rem;
+}
+.hp-nav-links a {
+  padding: 0.45rem 1rem;
+  font-size: 0.875rem; font-weight: 500;
+  color: var(--sub); text-decoration: none;
+  border-radius: 6px;
+  transition: color 0.2s, background 0.2s;
+}
+.hp-nav-links a:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.hp-btn-nav-cta {
+  margin-left: 0.5rem;
+  padding: 0.5rem 1.25rem !important;
+  background: var(--cyan) !important;
+  color: var(--ink) !important;
+  font-weight: 700 !important;
+  border-radius: 7px !important;
+  box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  transition: box-shadow 0.2s, transform 0.15s !important;
+}
+.hp-btn-nav-cta:hover {
+  box-shadow: 0 0 35px rgba(0,212,255,0.5) !important;
+  transform: translateY(-1px);
+  background: var(--cyan) !important;
+  color: var(--ink) !important;
+}
+
+@media (max-width: 768px) {
+  .hp-nav { padding: 1rem 1.5rem; }
+  .hp-nav-links a:not(.hp-btn-nav-cta) { display: none; }
+}
+
+/* ── HERO ─────────────────────────────────────── */
+.hp-hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  padding: 9rem 2rem 5rem;
+  overflow: hidden;
+}
+
+/* Dot-grid background */
+.hp-hero-grid {
+  position: absolute; inset: 0; z-index: 0;
+  background-image: radial-gradient(circle, rgba(0,212,255,0.12) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black 0%, transparent 100%);
+}
+
+/* Big ambient glow */
+.hp-hero-glow {
+  position: absolute; z-index: 0;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -58%);
+  width: 800px; height: 600px;
+  background: radial-gradient(ellipse, rgba(0,212,255,0.07) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+.hp-hero-content { position: relative; z-index: 1; max-width: 820px; }
+
+/* System badge */
+.hp-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: var(--green-soft);
+  border: 1px solid rgba(0,229,160,0.22);
+  border-radius: 100px; padding: 0.35rem 1rem;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--green);
+  margin-bottom: 2.25rem;
+  animation: fadeUp 0.7s 0.1s both;
+}
+.hp-badge-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--green);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.85)} }
+
+/* Eyebrow */
+.hp-eyebrow {
+  font-family: var(--ff-head);
+  font-size: 0.78rem; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--cyan); margin-bottom: 1.25rem;
+  animation: fadeUp 0.7s 0.2s both;
+}
+
+/* Headline */
+.hp-headline {
+  font-family: var(--ff-head);
+  font-size: clamp(3rem, 7.5vw, 6.5rem);
+  font-weight: 800; line-height: 0.95;
+  letter-spacing: -0.035em;
+  margin-bottom: 1.75rem;
+  animation: fadeUp 0.7s 0.3s both;
+}
+.hp-headline-plain { display: block; color: var(--text); }
+.hp-headline-grad {
+  display: block;
+  background: linear-gradient(95deg, var(--cyan) 0%, #7c9fff 45%, var(--amber) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Subhead */
+.hp-subhead {
+  font-size: clamp(1rem, 2vw, 1.175rem);
+  font-weight: 300; color: var(--sub);
+  line-height: 1.75; max-width: 540px;
+  margin: 0 auto 2.75rem;
+  animation: fadeUp 0.7s 0.4s both;
+}
+
+/* CTA row */
+.hp-cta-row {
+  display: flex; gap: 0.85rem; justify-content: center; flex-wrap: wrap;
+  margin-bottom: 4.5rem;
+  animation: fadeUp 0.7s 0.5s both;
+}
+.hp-btn-primary {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  padding: 0.875rem 2rem;
+  background: linear-gradient(135deg, var(--cyan) 0%, #0099dd 100%);
+  color: var(--ink); font-weight: 700; font-size: 0.95rem;
+  border-radius: 9px; text-decoration: none;
+  box-shadow: 0 0 28px rgba(0,212,255,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+  transition: transform 0.18s, box-shadow 0.18s;
+}
+.hp-btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 45px rgba(0,212,255,0.55), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.hp-btn-ghost {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  padding: 0.875rem 2rem;
+  background: transparent;
+  color: var(--text); font-weight: 500; font-size: 0.95rem;
+  border: 1px solid var(--border); border-radius: 9px;
+  text-decoration: none;
+  transition: border-color 0.18s, background 0.18s, transform 0.18s;
+}
+.hp-btn-ghost:hover {
+  border-color: var(--border-hi);
+  background: var(--cyan-soft);
+  transform: translateY(-2px);
+}
+
+/* ── OSCILLOSCOPE WAVEFORM ── */
+.hp-osc-wrap {
+  position: relative;
+  width: 100%; max-width: 720px;
+  height: 80px; margin: 0 auto 2rem;
+  animation: fadeUp 0.7s 0.6s both;
+}
+.hp-osc-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+.hp-osc-label {
+  position: absolute; top: 6px; left: 12px;
+  font-size: 0.65rem; font-weight: 600;
+  color: var(--cyan); letter-spacing: 0.12em;
+  text-transform: uppercase; opacity: 0.7;
+  font-family: monospace;
+}
+.hp-osc-cursor {
+  position: absolute; top: 0; bottom: 0;
+  width: 1px; background: rgba(0,212,255,0.6);
+  animation: oscScan 3s linear infinite;
+  box-shadow: 0 0 6px var(--cyan);
+}
+@keyframes oscScan { from{left:0} to{left:100%} }
+
+/* ── STAT ROW ── */
+.hp-stats {
+  display: flex; gap: 0;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+  width: 100%; max-width: 680px;
+  margin: 0 auto;
+  animation: fadeUp 0.7s 0.7s both;
+}
+.hp-stat {
+  flex: 1; padding: 1.2rem 1rem;
+  text-align: center;
+  border-right: 1px solid var(--border);
+  transition: background 0.2s;
+}
+.hp-stat:last-child { border-right: none; }
+.hp-stat:hover { background: var(--lift); }
+.hp-stat-val {
+  font-family: var(--ff-head);
+  font-size: 1.65rem; font-weight: 800;
+  color: var(--cyan); letter-spacing: -0.02em; line-height: 1;
+  margin-bottom: 0.3rem;
+}
+.hp-stat-val sup { font-size: 0.75rem; color: var(--sub); font-weight: 400; }
+.hp-stat-lbl {
+  font-size: 0.68rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(22px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* ── LIVE DEMO TERMINAL ── */
+.hp-demo-wrap {
+  max-width: 1100px; margin: 0 auto; padding: 0 2rem 6rem;
+}
+.hp-demo {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+}
+.hp-demo-titlebar {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.9rem 1.5rem;
+  background: rgba(255,255,255,0.02);
+  border-bottom: 1px solid var(--border);
+}
+.hp-demo-dot { width: 11px; height: 11px; border-radius: 50%; }
+.hp-demo-tab {
+  margin-left: 0.75rem;
+  font-size: 0.72rem; font-weight: 600;
+  color: var(--sub); letter-spacing: 0.08em; text-transform: uppercase;
+  flex: 1;
+}
+.hp-demo-tag {
+  font-family: monospace; font-size: 0.72rem; color: var(--muted);
+}
+.hp-demo-body {
+  display: grid; grid-template-columns: 1fr 360px;
+  gap: 0;
+}
+@media(max-width:700px){ .hp-demo-body { grid-template-columns: 1fr; } }
+
+/* Waveform area */
+.hp-demo-wave {
+  padding: 2rem 2rem 1.5rem;
+  border-right: 1px solid var(--border);
+}
+.hp-demo-wave-label {
+  font-size: 0.7rem; color: var(--muted);
+  letter-spacing: 0.1em; text-transform: uppercase;
+  font-family: monospace; margin-bottom: 1rem;
+}
+.hp-bars {
+  display: flex; align-items: flex-end;
+  gap: 2px; height: 90px;
+}
+.hp-bar {
+  flex: 1; border-radius: 2px 2px 0 0;
+  background: var(--cyan); opacity: 0.55;
+  transition: background 0.5s, opacity 0.5s, height 0.4s;
+  animation: barWave var(--d) var(--dl) ease-in-out infinite alternate;
+}
+.hp-bar.spoof-bar { background: var(--red); opacity: 0.75; }
+@keyframes barWave { from{transform:scaleY(0.15)} to{transform:scaleY(1)} }
+
+/* Verdict panel */
+.hp-demo-verdict {
+  padding: 2rem 1.75rem;
+  display: flex; flex-direction: column; justify-content: center; gap: 1.25rem;
+}
+.hp-verdict-label {
+  font-size: 0.65rem; color: var(--muted);
+  letter-spacing: 0.15em; text-transform: uppercase;
+  font-family: monospace;
+}
+.hp-verdict-val {
+  font-family: var(--ff-head);
+  font-size: 2.25rem; font-weight: 800;
+  letter-spacing: -0.025em; line-height: 1;
+  transition: color 0.4s;
+}
+.hp-verdict-val.is-real  { color: var(--green); }
+.hp-verdict-val.is-spoof { color: var(--red); }
+
+.hp-verdict-score {
+  font-family: monospace; font-size: 0.75rem; color: var(--sub);
+  line-height: 1.7;
+}
+.hp-verdict-toggles {
+  display: flex; gap: 0.5rem; flex-wrap: wrap;
+}
+.hp-tog {
+  padding: 0.4rem 1rem;
+  border-radius: 5px; font-size: 0.75rem; font-weight: 700;
+  font-family: var(--ff-head); letter-spacing: 0.05em;
+  cursor: pointer; border: 1px solid var(--border);
+  background: transparent; color: var(--sub);
+  transition: all 0.2s;
+}
+.hp-tog:hover { color: var(--text); border-color: rgba(255,255,255,0.15); }
+.hp-tog.on-real  { background: var(--green-soft); color: var(--green); border-color: rgba(0,229,160,0.3); }
+.hp-tog.on-spoof { background: var(--red-soft);   color: var(--red);   border-color: rgba(255,58,92,0.3);  }
+
+/* ── FEATURES GRID ── */
+.hp-features {
+  max-width: 1100px; margin: 0 auto;
+  padding: 2rem 2rem 6rem;
+}
+.hp-section-pre {
+  font-family: var(--ff-head);
+  font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--cyan); margin-bottom: 0.9rem;
+}
+.hp-section-h {
+  font-family: var(--ff-head);
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+  font-weight: 800; letter-spacing: -0.025em;
+  line-height: 1.1; margin-bottom: 3.5rem;
+}
+.hp-section-h em { font-style: normal; color: var(--cyan); }
+
+.hp-grid-6 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+}
+@media(max-width:800px){ .hp-grid-6{ grid-template-columns: 1fr 1fr; } }
+@media(max-width:500px){ .hp-grid-6{ grid-template-columns: 1fr; } }
+
+.hp-feat {
+  background: var(--panel); padding: 2.25rem 2rem;
+  position: relative; overflow: hidden;
+  transition: background 0.25s;
+  cursor: default;
+}
+.hp-feat::after {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0; transition: opacity 0.3s;
+}
+.hp-feat:hover { background: #12152a; }
+.hp-feat:hover::after { opacity: 1; }
+
+.hp-feat-num {
+  font-size: 0.65rem; color: var(--muted);
+  letter-spacing: 0.15em; margin-bottom: 1.75rem;
+  font-family: monospace;
+}
+.hp-feat-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: var(--cyan-soft);
+  border: 1px solid rgba(0,212,255,0.15);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.15rem; color: var(--cyan);
+  margin-bottom: 1.25rem;
+  transition: box-shadow 0.3s;
+}
+.hp-feat:hover .hp-feat-icon { box-shadow: 0 0 18px var(--cyan-glow); }
+.hp-feat-title {
+  font-family: var(--ff-head);
+  font-size: 1rem; font-weight: 700; margin-bottom: 0.6rem; color: var(--text);
+}
+.hp-feat-desc { font-size: 0.875rem; color: var(--sub); line-height: 1.65; }
+
+/* Decorative corner glow */
+.hp-feat-glow {
+  position: absolute; bottom: -30px; right: -30px;
+  width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle, var(--cyan-soft), transparent);
+  pointer-events: none;
+}
+
+/* ── HOW IT WORKS ── */
+.hp-how {
+  max-width: 1100px; margin: 0 auto;
+  padding: 2rem 2rem 6rem;
+}
+.hp-steps {
+  display: grid; grid-template-columns: repeat(3,1fr);
+  gap: 2.5rem; margin-top: 3.5rem; position: relative;
+}
+@media(max-width:700px){ .hp-steps{ grid-template-columns:1fr; gap:2rem; } }
+
+/* Dashed connector line */
+.hp-steps::before {
+  content: '';
+  position: absolute; top: 30px;
+  left: calc(16.6% + 1.25rem); right: calc(16.6% + 1.25rem);
+  height: 1px;
+  border-top: 1px dashed rgba(0,212,255,0.2);
+}
+@media(max-width:700px){ .hp-steps::before { display:none; } }
+
+.hp-step-num {
+  width: 60px; height: 60px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--ff-head); font-size: 1.2rem; font-weight: 800;
+  color: var(--cyan);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  margin-bottom: 1.5rem; position: relative; z-index: 1;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.hp-step:hover .hp-step-num {
+  border-color: var(--border-hi);
+  box-shadow: 0 0 20px var(--cyan-glow);
+}
+.hp-step-title {
+  font-family: var(--ff-head);
+  font-size: 1rem; font-weight: 700; margin-bottom: 0.65rem;
+}
+.hp-step-desc { font-size: 0.875rem; color: var(--sub); line-height: 1.7; }
+
+/* ── BOTTOM CTA ── */
+.hp-cta-band {
+  margin: 0 2rem 5rem;
+  border-radius: 18px;
+  border: 1px solid rgba(0,212,255,0.12);
+  background: linear-gradient(130deg, #0b0f22 0%, #0a0e1e 50%, #130b22 100%);
+  padding: 5rem 3rem; text-align: center; position: relative; overflow: hidden;
+}
+.hp-cta-band::before {
+  content: '';
+  position: absolute; top: -120px; left: 50%; transform: translateX(-50%);
+  width: 700px; height: 400px;
+  background: radial-gradient(ellipse, rgba(0,212,255,0.08) 0%, transparent 65%);
+  pointer-events: none;
+}
+.hp-cta-band::after {
+  content: '';
+  position: absolute; bottom: -80px; right: -40px;
+  width: 350px; height: 350px;
+  background: radial-gradient(circle, rgba(124,159,255,0.07) 0%, transparent 60%);
+  pointer-events: none;
+}
+.hp-cta-band h2 {
+  font-family: var(--ff-head);
+  font-size: clamp(1.75rem, 4vw, 3.25rem);
+  font-weight: 800; letter-spacing: -0.025em;
+  margin-bottom: 1rem; position: relative; z-index: 1;
+}
+.hp-cta-band p {
+  color: var(--sub); font-size: 1.05rem;
+  max-width: 440px; margin: 0 auto 2.5rem; line-height: 1.7;
+  position: relative; z-index: 1;
+}
+.hp-cta-band .hp-cta-row { margin-bottom: 0; position: relative; z-index: 1; }
+
+/* ── FOOTER ── */
+.hp-footer {
+  border-top: 1px solid var(--border);
+  padding: 1.75rem 3rem;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 0.8rem; color: var(--muted);
+}
+.hp-footer-logo {
+  font-family: var(--ff-head); font-weight: 800;
+  color: var(--text); font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+.hp-footer-logo b { color: var(--cyan); }
+@media(max-width:600px){
+  .hp-footer { flex-direction:column; gap:0.75rem; text-align:center; padding:1.5rem; }
+}
+
+/* ── SCROLL REVEAL ── */
+.hp-reveal {
+  opacity: 0; transform: translateY(28px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.hp-reveal.hp-in { opacity: 1; transform: none; }
+.hp-reveal-d1 { transition-delay: 0.1s; }
+.hp-reveal-d2 { transition-delay: 0.2s; }
+.hp-reveal-d3 { transition-delay: 0.3s; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="hp-root">
+
+<!-- ════ NAV ════ -->
+<nav class="hp-nav">
+  <a href="/" class="hp-nav-logo">
+    <div class="hp-nav-logomark">
+      <!-- waveform icon -->
+      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M1 9h2l2-5 2 10 2-7 2 4 2-2h2" stroke="#07080e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <span class="hp-nav-wordmark">Spectra<b>Guard</b></span>
+  </a>
+  <nav class="hp-nav-links">
+    <a href="#features">
+  <i class="fas fa-layer-group"></i> Features
+</a>
+
+<a href="#how">
+  <i class="fas fa-gears"></i> How it works
+</a>
+
+    {% if 'user' not in session %}
+    <a href="/login">Sign in</a>
+    <a href="/register" class="hp-btn-nav-cta">Get started</a>
+    {% else %}
+    <a href="/dashboard" class="hp-btn-nav-cta">Dashboard →</a>
+    {% endif %}
+  </nav>
+</nav>
+
+<!-- ════ HERO ════ -->
+<section class="hp-hero">
+  <div class="hp-hero-grid"></div>
+  <div class="hp-hero-glow"></div>
+
+  <div class="hp-hero-content">
+    <div class="hp-badge">
+      <span class="hp-badge-dot"></span>
+      AI Model Active
+    </div>
+
+    <p class="hp-eyebrow">Voice Forensics &amp; Anti-Spoof Platform</p>
+
+    <h1 class="hp-headline">
+      <span class="hp-headline-plain">Every voice has</span>
+      <span class="hp-headline-grad">a fingerprint</span>
+    </h1>
+
+    <p class="hp-subhead">
+      SpectraGuard uses deep learning to detect synthetic, cloned, and
+      manipulated audio with millisecond-level segment precision.
+    </p>
+
+    <!-- Live oscilloscope -->
+    <div class="hp-osc-wrap">
+      <span class="hp-osc-label">CH1 · SIGNAL IN · 16kHz</span>
+      <div class="hp-osc-cursor"></div>
+      <canvas class="hp-osc-canvas" id="oscCanvas"></canvas>
+    </div>
+
+    <!-- CTA buttons -->
+    <div class="hp-cta-row">
+      {% if 'user' not in session %}
+      <a href="/register" class="hp-btn-primary">
+        <i class="fas fa-shield-alt"></i> Start detecting
+      </a>
+      <a href="/login" class="hp-btn-ghost">
+        <i class="fas fa-sign-in-alt"></i> Sign in
+      </a>
+      {% else %}
+      <a href="/dashboard" class="hp-btn-primary">
+        <i class="fas fa-chart-line"></i> Open dashboard
+      </a>
+      {% endif %}
+    </div>
+
+    
+</section>
+
+<!-- ════ LIVE DEMO ════ -->
+<div class="hp-demo-wrap hp-reveal">
+  <div class="hp-demo">
+    <div class="hp-demo-titlebar">
+      <div class="hp-demo-dot" style="background:#ff5f56"></div>
+      <div class="hp-demo-dot" style="background:#ffbd2e"></div>
+      <div class="hp-demo-dot" style="background:#27c93f"></div>
+      <span class="hp-demo-tab">Live Detection Preview</span>
+    </div>
+    <div class="hp-demo-body">
+      <div class="hp-demo-wave">
+        <div class="hp-demo-wave-label">WAVEFORM &amp; SPOOF OVERLAY</div>
+        <div class="hp-bars" id="demoBars"></div>
+      </div>
+      <div class="hp-demo-verdict">
+        <div class="hp-verdict-label">VERDICT</div>
+        <div class="hp-verdict-val is-real" id="demoVerdict">GENUINE</div>
+        <div class="hp-verdict-score" id="demoScore">
+          Confidence: 94.7%<br>
+          Raw_score:  0.0532<br>
+          Segments:   0 spoofs
+        </div>
+        <div class="hp-verdict-toggles">
+          <button class="hp-tog on-real"  id="togReal"  onclick="setDemo('real')">REAL</button>
+          <button class="hp-tog"          id="togSpoof" onclick="setDemo('spoof')">SPOOF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ FEATURES ════ -->
+<section class="hp-features hp-reveal" id="features">
+  <p class="hp-section-pre">Capabilities</p>
+  <h2 class="hp-section-h">Built for the era of <em>synthetic</em> voices</h2>
+
+  <div class="hp-grid-6">
+
+    <div class="hp-feat">
+      <div class="hp-feat-num">01</div>
+      <div class="hp-feat-icon"><i class="fas fa-layer-group"></i></div>
+      <div class="hp-feat-title">Segment-level detection</div>
+      <div class="hp-feat-desc">Pinpoints exactly which milliseconds are synthetic — not just a whole-file verdict.</div>
+      <div class="hp-feat-glow"></div>
+    </div>
+
+    <div class="hp-feat">
+      <div class="hp-feat-num">02</div>
+      <div class="hp-feat-icon"><i class="fas fa-microphone"></i></div>
+      <div class="hp-feat-title">Live recording</div>
+      <div class="hp-feat-desc">Record direct from your microphone and get real-time sliding-window analysis.</div>
+      <div class="hp-feat-glow"></div>
+    </div>
+
+    <div class="hp-feat">
+      <div class="hp-feat-num">03</div>
+      <div class="hp-feat-icon"><i class="fas fa-brain"></i></div>
+      <div class="hp-feat-title">Conformer AI</div>
+      <div class="hp-feat-desc">Powered by a Conformer encoder trained on ASVspoof — research-grade anti-spoof architecture.</div>
+      <div class="hp-feat-glow"></div>
+    </div>
+
+    <div class="hp-feat">
+      <div class="hp-feat-num">04</div>
+      <div class="hp-feat-icon"><i class="fas fa-chart-bar"></i></div>
+      <div class="hp-feat-title">XAI visualizations</div>
+      <div class="hp-feat-desc">Mel-spectrogram, MFCC maps, waveform overlays, and continuous probability timelines.</div>
+      <div class="hp-feat-glow"></div>
+    </div>
+
+    <div class="hp-feat">
+      <div class="hp-feat-num">05</div>
+      <div class="hp-feat-icon"><i class="fas fa-file-pdf"></i></div>
+      <div class="hp-feat-title">Forensic PDF reports</div>
+      <div class="hp-feat-desc">Court-ready PDFs with full metadata, segment tables, spectral features, and visualizations.</div>
+      <div class="hp-feat-glow"></div>
+    </div>
+
+    <div class="hp-feat">
+      <div class="hp-feat-num">06</div>
+      <div class="hp-feat-icon"><i class="fas fa-history"></i></div>
+      <div class="hp-feat-title">Full analysis history</div>
+      <div class="hp-feat-desc">Searchable history with filtering, sorting, CSV/JSON export, and per-record deep dives.</div>
+      <div class="hp-feat-glow"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ════ HOW IT WORKS ════ -->
+<section class="hp-how hp-reveal" id="how">
+  <p class="hp-section-pre">Process</p>
+  <h2 class="hp-section-h">Three steps to the <em>truth</em></h2>
+
+  <div class="hp-steps">
+    <div class="hp-step hp-reveal hp-reveal-d1">
+      <div class="hp-step-num">01</div>
+      <div class="hp-step-title">Upload or record</div>
+      <div class="hp-step-desc">
+        Drop any WAV, MP3, FLAC, M4A, OGG or AAC file — or record
+        live from your microphone. Up to 50 MB accepted.
+      </div>
+    </div>
+    <div class="hp-step hp-reveal hp-reveal-d2">
+      <div class="hp-step-num">02</div>
+      <div class="hp-step-title">Multi-scale AI sweep</div>
+      <div class="hp-step-desc">
+        A sliding window runs at three time scales simultaneously.
+        Each segment is scored and aggregated into a final verdict.
+      </div>
+    </div>
+    <div class="hp-step hp-reveal hp-reveal-d3">
+      <div class="hp-step-num">03</div>
+      <div class="hp-step-title">Results &amp; report</div>
+      <div class="hp-step-desc">
+        View spoof probability timelines, highlighted segments, and
+        download a complete forensic PDF report.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════ BOTTOM CTA ════ -->
+<div class="hp-cta-band hp-reveal">
+  <h2>Ready to verify your audio?</h2>
+  <p>Free to use. Results in under five seconds.</p>
+  <div class="hp-cta-row">
+    {% if 'user' not in session %}
+    <a href="/register" class="hp-btn-primary">
+      <i class="fas fa-shield-alt"></i> Create free account
+    </a>
+    <a href="/login" class="hp-btn-ghost">Sign in</a>
+    {% else %}
+    <a href="/dashboard" class="hp-btn-primary">
+      <i class="fas fa-chart-line"></i> Go to dashboard
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ════ FOOTER ════ -->
+<footer class="hp-footer">
+  <div class="hp-footer-logo">Spectra<b>Guard</b></div>
+  <div>Voice forensics powered by Conformer AI</div>
+  <div id="hp-year">© 2026 SpectraGuard</div>
+</footer>
+
+</div><!-- #hp-root -->
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ════ OSCILLOSCOPE HERO CANVAS ════ */
+(function() {
+  const canvas = document.getElementById('oscCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, t = 0;
+  let animId;
+
+  function resize() {
+    W = canvas.offsetWidth; H = canvas.offsetHeight;
+    canvas.width = W * devicePixelRatio;
+    canvas.height = H * devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+  }
+
+  function drawOsc() {
+    ctx.clearRect(0, 0, W, H);
+    t += 0.022;
+
+    const midY = H / 2;
+    const pts = 220;
+
+    // --- glow path ---
+    ctx.save();
+    ctx.shadowColor = '#00d4ff';
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = 'rgba(0,212,255,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+
+    for (let i = 0; i <= pts; i++) {
+      const x = (i / pts) * W;
+      const nx = i / pts; // 0..1
+      // composite waveform: speech-like
+      const y = midY
+        + Math.sin(nx * 18 + t * 2.1)   * H * 0.18
+        + Math.sin(nx * 7  + t * 1.3)   * H * 0.10
+        + Math.sin(nx * 42 + t * 3.7)   * H * 0.05
+        + (Math.random() - 0.5)          * H * 0.02;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // --- dim fill under curve ---
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= pts; i++) {
+      const x = (i / pts) * W;
+      const nx = i / pts;
+      const y = midY
+        + Math.sin(nx * 18 + t * 2.1) * H * 0.18
+        + Math.sin(nx * 7  + t * 1.3) * H * 0.10
+        + Math.sin(nx * 42 + t * 3.7) * H * 0.05;
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, 'rgba(0,212,255,0.08)');
+    grad.addColorStop(1, 'rgba(0,212,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+
+    // --- baseline ---
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0,212,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(W, midY); ctx.stroke();
+    ctx.restore();
+
+    animId = requestAnimationFrame(drawOsc);
+  }
+
+  const ro = new ResizeObserver(() => { resize(); });
+  ro.observe(canvas);
+  resize();
+  drawOsc();
+})();
+
+
+/* ════ DEMO BARS ════ */
+const DEMO_COUNT = 58;
+let demoState = 'real';
+
+function buildBars(state) {
+  const el = document.getElementById('demoBars');
+  el.innerHTML = '';
+  for (let i = 0; i < DEMO_COUNT; i++) {
+    const b = document.createElement('div');
+    b.className = 'hp-bar';
+    // spoof region: columns 28–42
+    const isSpoof = state === 'spoof' && i >= 27 && i <= 41;
+    if (isSpoof) b.classList.add('spoof-bar');
+    const d  = (0.35 + Math.random() * 0.9).toFixed(2) + 's';
+    const dl = (Math.random() * 0.7).toFixed(2) + 's';
+    b.style.setProperty('--d', d);
+    b.style.setProperty('--dl', dl);
+    b.style.height = Math.floor(18 + Math.random() * 82) + '%';
+    el.appendChild(b);
+  }
+}
+buildBars('real');
+
+window.setDemo = function(state) {
+  demoState = state;
+  buildBars(state);
+
+  const v  = document.getElementById('demoVerdict');
+  const s  = document.getElementById('demoScore');
+  const tr = document.getElementById('togReal');
+  const ts = document.getElementById('togSpoof');
+
+  if (state === 'real') {
+    v.className = 'hp-verdict-val is-real';
+    v.textContent = 'GENUINE';
+    s.innerHTML = 'confidence: 94.7%<br>raw_score:  0.0532<br>segments:   0 spoof';
+    tr.className = 'hp-tog on-real';
+    ts.className = 'hp-tog';
+  } else {
+    v.className = 'hp-verdict-val is-spoof';
+    v.textContent = 'SPOOF';
+    s.innerHTML = 'confidence: 88.3%<br>raw_score:  0.8831<br>segments:   3 spoof';
+    tr.className = 'hp-tog';
+    ts.className = 'hp-tog on-spoof';
+  }
+};
+
+/* ════ SCROLL REVEAL ════ */
+const revEls = document.querySelectorAll('.hp-reveal');
+const ro2 = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('hp-in'); ro2.unobserve(e.target); }
+  });
+}, { threshold: 0.1 });
+revEls.forEach(el => ro2.observe(el));
+
+/* ════ YEAR ════ */
+const yEl = document.getElementById('hp-year');
+if (yEl) yEl.textContent = '© ' + new Date().getFullYear() + ' SpectraGuard';
+</script>
+{% endblock %}

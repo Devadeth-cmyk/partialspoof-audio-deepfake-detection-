@@ -1,0 +1,567 @@
+{% extends "base.html" %}
+
+{% block title %}Login — SpectraGuard{% endblock %}
+
+{% block extra_css %}
+<style>
+.auth-root {
+  min-height: calc(100vh - 64px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 2rem 1rem 4rem;
+  position: relative;
+}
+
+.auth-root::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 30%, rgba(0,212,255,0.055) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 35% at 80% 70%, rgba(124,159,255,0.04) 0%, transparent 70%);
+}
+
+.auth-card {
+  position: relative; z-index: 1;
+  width: 100%; max-width: 420px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  animation: fadeUp 0.5s 0.1s both;
+}
+.auth-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.6;
+}
+
+/* ── CARD HEADER ── */
+.auth-head {
+  padding: 2.5rem 2.5rem 1.5rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.012);
+}
+.auth-logo {
+  width: 52px; height: 52px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--cyan), #0088cc);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 1.25rem;
+  box-shadow: 0 0 28px rgba(0,212,255,0.3);
+}
+.auth-logo svg { width: 24px; height: 24px; }
+.auth-title {
+  font-family: var(--ff-head); font-size: 1.5rem; font-weight: 800;
+  letter-spacing: -0.025em; color: var(--text); margin-bottom: 0.3rem;
+}
+.auth-sub { font-size: 0.82rem; color: var(--sub); }
+
+/* ── FORM BODY ── */
+.auth-body { padding: 2rem 2.5rem 2.5rem; }
+
+.auth-alert {
+  display: flex; align-items: center; gap: 0.6rem;
+  background: rgba(255,58,92,0.08); border: 1px solid rgba(255,58,92,0.2);
+  color: var(--red); border-radius: 8px; padding: 0.85rem 1.1rem;
+  font-size: 0.85rem; margin-bottom: 1.5rem;
+}
+.auth-alert-close {
+  margin-left: auto; background: none; border: none;
+  color: var(--red); cursor: pointer; font-size: 1rem; opacity: 0.7; padding: 0;
+}
+.auth-alert-close:hover { opacity: 1; }
+
+.auth-group { margin-bottom: 1.25rem; }
+
+.auth-label {
+  display: block; margin-bottom: 0.45rem;
+  font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); font-family: monospace;
+}
+
+.auth-input-wrap { position: relative; }
+.auth-input {
+  width: 100%; padding: 0.75rem 1rem;
+  background: var(--lift); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--text);
+  font-size: 0.9rem; font-family: var(--ff-body);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+.auth-input:focus {
+  outline: none; border-color: var(--border-hi);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+}
+.auth-input::placeholder { color: var(--muted); }
+.auth-input.has-icon { padding-right: 2.75rem; }
+.auth-input.error {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(255,58,92,0.1);
+}
+
+.auth-eye {
+  position: absolute; right: 0.85rem; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 0.85rem; padding: 0; transition: color 0.2s;
+}
+.auth-eye:hover { color: var(--text); }
+
+.auth-error {
+  display: flex; align-items: center; gap: 0.4rem;
+  color: var(--red); font-size: 0.78rem; margin-top: 0.4rem;
+}
+
+.auth-row {
+  display: flex; align-items: center; gap: 0.6rem;
+  margin-bottom: 1.5rem;
+}
+.auth-check { accent-color: var(--cyan); width: 14px; height: 14px; cursor: pointer; }
+.auth-check-lbl { font-size: 0.82rem; color: var(--sub); cursor: pointer; }
+
+/* Forgot password link */
+.auth-forgot {
+  margin-left: auto;
+  font-size: 0.82rem;
+  color: var(--cyan);
+  text-decoration: none;
+  font-weight: 600;
+  cursor: pointer;
+  background: none; border: none; padding: 0;
+  font-family: var(--ff-body);
+  transition: opacity 0.2s;
+}
+.auth-forgot:hover { opacity: 0.75; text-decoration: underline; }
+
+.auth-btn {
+  width: 100%; padding: 0.8rem;
+  background: linear-gradient(135deg, var(--cyan), #0099dd);
+  color: var(--ink); border: none; border-radius: 8px;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  font-family: var(--ff-body);
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  box-shadow: 0 0 20px rgba(0,212,255,0.25);
+  transition: box-shadow 0.2s, transform 0.15s;
+}
+.auth-btn:hover {
+  box-shadow: 0 0 32px rgba(0,212,255,0.45);
+  transform: translateY(-1px);
+}
+.auth-btn:active { transform: none; }
+
+.auth-foot {
+  text-align: center; padding-top: 1.5rem;
+  border-top: 1px solid var(--border); margin-top: 1.5rem;
+  font-size: 0.82rem; color: var(--sub);
+}
+.auth-foot a { color: var(--cyan); text-decoration: none; font-weight: 600; }
+.auth-foot a:hover { text-decoration: underline; }
+
+/* ── REMEMBERED EMAIL BADGE ── */
+.auth-remembered {
+  display: none;
+  align-items: center; gap: 0.5rem;
+  background: rgba(0,212,255,0.06); border: 1px solid rgba(0,212,255,0.18);
+  border-radius: 8px; padding: 0.6rem 0.9rem;
+  font-size: 0.8rem; color: var(--sub); margin-bottom: 1.25rem;
+}
+.auth-remembered.visible { display: flex; }
+.auth-remembered i { color: var(--cyan); font-size: 0.8rem; }
+.auth-remembered-clear {
+  margin-left: auto; background: none; border: none;
+  color: var(--muted); cursor: pointer; font-size: 0.8rem; padding: 0;
+  transition: color 0.2s;
+}
+.auth-remembered-clear:hover { color: var(--red); }
+
+/* ── FORGOT PASSWORD MODAL ── */
+.fp-overlay {
+  display: none; position: fixed; inset: 0; z-index: 1000;
+  background: rgba(7,8,14,0.75); backdrop-filter: blur(6px);
+  align-items: center; justify-content: center;
+  padding: 1rem;
+  animation: none;
+}
+.fp-overlay.open {
+  display: flex;
+  animation: fpFadeIn 0.25s both;
+}
+.fp-modal {
+  width: 100%; max-width: 380px;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+  animation: fpSlideUp 0.3s both;
+  position: relative;
+}
+.fp-modal::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent); opacity: 0.5;
+}
+.fp-head {
+  padding: 1.75rem 2rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.012);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
+}
+.fp-head-text {}
+.fp-head-title {
+  font-family: var(--ff-head); font-size: 1.1rem; font-weight: 800;
+  color: var(--text); margin-bottom: 0.2rem;
+}
+.fp-head-sub { font-size: 0.8rem; color: var(--sub); line-height: 1.4; }
+.fp-close {
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 1.1rem; padding: 0; margin-top: 0.1rem;
+  transition: color 0.2s;
+  flex-shrink: 0;
+}
+.fp-close:hover { color: var(--text); }
+.fp-body { padding: 1.75rem 2rem 2rem; }
+.fp-group { margin-bottom: 1.25rem; }
+
+/* Steps */
+.fp-step { display: none; }
+.fp-step.active { display: block; }
+
+/* Success state */
+.fp-success {
+  text-align: center; padding: 1rem 0 0.5rem;
+}
+.fp-success-icon {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.25);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 1rem; font-size: 1.4rem; color: var(--cyan);
+}
+.fp-success-title {
+  font-family: var(--ff-head); font-size: 1rem; font-weight: 700;
+  color: var(--text); margin-bottom: 0.4rem;
+}
+.fp-success-msg { font-size: 0.82rem; color: var(--sub); line-height: 1.5; margin-bottom: 1.5rem; }
+
+.fp-btn {
+  width: 100%; padding: 0.75rem;
+  background: linear-gradient(135deg, var(--cyan), #0099dd);
+  color: var(--ink); border: none; border-radius: 8px;
+  font-size: 0.88rem; font-weight: 700; cursor: pointer;
+  font-family: var(--ff-body);
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  box-shadow: 0 0 18px rgba(0,212,255,0.2);
+  transition: box-shadow 0.2s, transform 0.15s;
+}
+.fp-btn:hover { box-shadow: 0 0 28px rgba(0,212,255,0.4); transform: translateY(-1px); }
+.fp-btn:active { transform: none; }
+.fp-btn-ghost {
+  width: 100%; padding: 0.72rem;
+  background: none; border: 1px solid var(--border);
+  color: var(--sub); border-radius: 8px;
+  font-size: 0.88rem; font-weight: 600; cursor: pointer;
+  font-family: var(--ff-body); margin-top: 0.65rem;
+  transition: border-color 0.2s, color 0.2s;
+}
+.fp-btn-ghost:hover { border-color: var(--border-hi); color: var(--text); }
+
+.fp-hint { font-size: 0.77rem; color: var(--muted); margin-top: 0.75rem; text-align: center; line-height: 1.4; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+@keyframes fpFadeIn { from{opacity:0} to{opacity:1} }
+@keyframes fpSlideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-root">
+  <div class="auth-card">
+
+    <div class="auth-head">
+      <div class="auth-logo">
+        <svg viewBox="0 0 18 18" fill="none">
+          <path d="M1 9h2l2-5 2 10 2-7 2 4 2-2h2" stroke="#07080e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="auth-title">Welcome back</div>
+      <div class="auth-sub">Sign in to your SpectraGuard account</div>
+    </div>
+
+    <div class="auth-body">
+      {% if error %}
+      <div class="auth-alert" id="authAlert">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ error }}</span>
+        <button class="auth-alert-close" onclick="this.parentElement.style.display='none'">&times;</button>
+      </div>
+      {% endif %}
+
+      <!-- Remembered credential notice -->
+      <div class="auth-remembered" id="rememberedBadge">
+        <i class="fas fa-circle-check"></i>
+        <span>Credentials remembered from last session</span>
+        <button class="auth-remembered-clear" id="clearRemembered" title="Clear saved credentials">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <form method="POST" id="loginForm">
+
+        <div class="auth-group">
+          <label class="auth-label" for="email">Email Address</label>
+          <input class="auth-input" type="email" id="email" name="email"
+                 value="{{ email or '' }}" placeholder="you@example.com" required>
+        </div>
+
+        <div class="auth-group">
+          <label class="auth-label" for="password">Password</label>
+          <div class="auth-input-wrap">
+            <input class="auth-input has-icon" type="password" id="password" name="password"
+                   placeholder="Enter your password" required>
+            <button type="button" class="auth-eye" data-target="password" aria-label="Toggle password">
+              <i class="fas fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-row">
+          <input type="checkbox" class="auth-check" id="remember" name="remember">
+          <label class="auth-check-lbl" for="remember">Remember me</label>
+        </div>
+
+        <button type="submit" class="auth-btn">
+          <i class="fas fa-right-to-bracket"></i> Sign In
+        </button>
+      </form>
+
+      <div class="auth-foot">
+        Don't have an account? <a href="/register">Register here</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── FORGOT PASSWORD MODAL ── -->
+<div class="fp-overlay" id="fpOverlay" role="dialog" aria-modal="true" aria-label="Forgot password">
+  <div class="fp-modal">
+
+    <div class="fp-head">
+      <div class="fp-head-text">
+        <div class="fp-head-title">Reset Password</div>
+        <div class="fp-head-sub">We'll send a reset link to your email</div>
+      </div>
+      <button class="fp-close" id="fpClose" aria-label="Close"><i class="fas fa-xmark"></i></button>
+    </div>
+
+    <div class="fp-body">
+
+      <!-- Step 1: Enter email -->
+      <div class="fp-step active" id="fpStep1">
+        <div class="fp-group">
+          <label class="auth-label" for="fpEmail">Email Address</label>
+          <input class="auth-input" type="email" id="fpEmail" placeholder="you@example.com" autocomplete="email">
+          <div class="auth-error" id="fpEmailError" style="display:none">
+            <i class="fas fa-exclamation-circle"></i> <span></span>
+          </div>
+        </div>
+        <button type="button" class="fp-btn" id="fpSendBtn">
+          <i class="fas fa-paper-plane"></i> Send Reset Link
+        </button>
+        <button type="button" class="fp-btn-ghost" id="fpCancel">Cancel</button>
+        <p class="fp-hint">Check your spam folder if you don't see it within a few minutes.</p>
+      </div>
+
+      <!-- Step 2: Success -->
+      <div class="fp-step" id="fpStep2">
+        <div class="fp-success">
+          <div class="fp-success-icon"><i class="fas fa-envelope-circle-check"></i></div>
+          <div class="fp-success-title">Check your inbox</div>
+          <div class="fp-success-msg" id="fpSuccessMsg">
+            We've sent a password reset link to <strong></strong>. The link expires in 15 minutes.
+          </div>
+          <button type="button" class="fp-btn" id="fpDoneBtn">
+            <i class="fas fa-arrow-left"></i> Back to Sign In
+          </button>
+          <p class="fp-hint">Didn't receive it? <button type="button" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:0.77rem;padding:0;font-weight:600;" id="fpResendBtn">Resend email</button></p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  // ── REMEMBER ME ──────────────────────────────────────────────────────────
+  const STORAGE_KEY = 'sg_remembered';
+
+  function loadRemembered() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (data && data.email && data.password) {
+        document.getElementById('email').value    = data.email;
+        document.getElementById('password').value = data.password;
+        document.getElementById('remember').checked = true;
+        document.getElementById('rememberedBadge').classList.add('visible');
+      }
+    } catch(e) {}
+  }
+
+  function saveRemembered(email, password) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ email, password }));
+  }
+
+  function clearRememberedData() {
+    localStorage.removeItem(STORAGE_KEY);
+    document.getElementById('email').value    = '';
+    document.getElementById('password').value = '';
+    document.getElementById('remember').checked = false;
+    document.getElementById('rememberedBadge').classList.remove('visible');
+  }
+
+  loadRemembered();
+
+  document.getElementById('clearRemembered').addEventListener('click', clearRememberedData);
+
+  // ── PASSWORD TOGGLE ───────────────────────────────────────────────────────
+  document.querySelectorAll('.auth-eye').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const input = document.getElementById(this.dataset.target);
+      const icon  = this.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        input.type = 'password';
+        icon.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    });
+  });
+
+  // ── FORM SUBMIT ───────────────────────────────────────────────────────────
+  const form = document.getElementById('loginForm');
+  form.addEventListener('submit', function (e) {
+    clearErrors();
+    let valid = true;
+
+    const emailField = document.getElementById('email');
+    const pwField    = document.getElementById('password');
+
+    if (!emailField.value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailField.value)) {
+      showError(emailField, 'Please enter a valid email address'); valid = false;
+    }
+
+    if (!pwField.value || pwField.value.length < 8) {
+      showError(pwField, 'Password must be at least 8 characters'); valid = false;
+    }
+
+    if (!valid) { e.preventDefault(); return; }
+
+    // Save or clear credentials based on checkbox
+    if (document.getElementById('remember').checked) {
+      saveRemembered(emailField.value, pwField.value);
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  });
+
+  function showError(field, msg) {
+    field.classList.add('error');
+    const el = document.createElement('div');
+    el.className = 'auth-error';
+    el.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${msg}`;
+    field.closest('.auth-input-wrap, .auth-group').appendChild(el);
+  }
+
+  function clearErrors() {
+    document.querySelectorAll('.auth-error').forEach(e => e.remove());
+    document.querySelectorAll('.auth-input').forEach(f => f.classList.remove('error'));
+  }
+
+  document.querySelectorAll('.auth-input').forEach(input => {
+    input.addEventListener('input', function () {
+      this.classList.remove('error');
+      this.closest('.auth-input-wrap, .auth-group')?.querySelector('.auth-error')?.remove();
+    });
+  });
+
+  // ── FORGOT PASSWORD MODAL ─────────────────────────────────────────────────
+  const overlay  = document.getElementById('fpOverlay');
+  const step1    = document.getElementById('fpStep1');
+  const step2    = document.getElementById('fpStep2');
+  const fpEmail  = document.getElementById('fpEmail');
+
+  function openForgot() {
+    // Pre-fill with current email if available
+    const mainEmail = document.getElementById('email').value;
+    if (mainEmail) fpEmail.value = mainEmail;
+    step1.classList.add('active');
+    step2.classList.remove('active');
+    overlay.classList.add('open');
+    setTimeout(() => fpEmail.focus(), 100);
+  }
+
+  function closeForgot() {
+    overlay.classList.remove('open');
+    document.getElementById('fpEmailError').style.display = 'none';
+    fpEmail.classList.remove('error');
+  }
+
+  document.getElementById('forgotBtn').addEventListener('click', openForgot);
+  document.getElementById('fpClose').addEventListener('click', closeForgot);
+  document.getElementById('fpCancel').addEventListener('click', closeForgot);
+
+  // Close on backdrop click
+  overlay.addEventListener('click', function(e) {
+    if (e.target === overlay) closeForgot();
+  });
+
+  // Close on Escape
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && overlay.classList.contains('open')) closeForgot();
+  });
+
+  function sendReset() {
+    const errEl = document.getElementById('fpEmailError');
+    fpEmail.classList.remove('error');
+    errEl.style.display = 'none';
+
+    const val = fpEmail.value.trim();
+    if (!val || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+      fpEmail.classList.add('error');
+      errEl.querySelector('span').textContent = 'Please enter a valid email address';
+      errEl.style.display = 'flex';
+      fpEmail.focus();
+      return;
+    }
+
+    // Show success step
+    // NOTE: In production, this submits a POST to your backend (e.g. /forgot-password)
+    // before showing the success view. Replace the block below with a fetch() call.
+    const btn = document.getElementById('fpSendBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending…';
+
+    // Simulate network delay (replace with real fetch in production)
+    setTimeout(function() {
+      document.querySelector('#fpSuccessMsg strong').textContent = val;
+      step1.classList.remove('active');
+      step2.classList.add('active');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Reset Link';
+    }, 1000);
+  }
+
+  document.getElementById('fpSendBtn').addEventListener('click', sendReset);
+  fpEmail.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') sendReset();
+  });
+
+  document.getElementById('fpDoneBtn').addEventListener('click', closeForgot);
+
+  document.getElementById('fpResendBtn').addEventListener('click', function() {
+    step2.classList.remove('active');
+    step1.classList.add('active');
+    fpEmail.focus();
+  });
+
+});
+</script>
+{% endblock %}

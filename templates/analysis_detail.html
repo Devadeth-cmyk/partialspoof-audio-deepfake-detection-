@@ -1,0 +1,648 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Details — SpectraGuard{% endblock %}
+
+{% block extra_css %}
+<style>
+:root {
+  --ink:        #07080e;
+  --deep:       #0b0d17;
+  --panel:      #10121f;
+  --lift:       #151829;
+  --border:     rgba(255,255,255,0.06);
+  --border-hi:  rgba(0,212,255,0.25);
+  --cyan:       #00d4ff;
+  --cyan-glow:  rgba(0,212,255,0.18);
+  --cyan-soft:  rgba(0,212,255,0.08);
+  --amber:      #f5a623;
+  --amber-glow: rgba(245,166,35,0.15);
+  --red:        #ff3a5c;
+  --red-soft:   rgba(255,58,92,0.10);
+  --green:      #00e5a0;
+  --green-soft: rgba(0,229,160,0.10);
+  --text:       #dde4f0;
+  --sub:          #cbd5e1;
+  --muted:        #cbd5e1;
+
+  --ff-head:    'Syne', sans-serif;
+  --ff-body:    'DM Sans', sans-serif;
+}
+
+.ad-root {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 5rem;
+}
+
+/* ── PAGE HEADER ── */
+.ad-header {
+  position: relative; overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem 2.5rem;
+  margin-bottom: 1.5rem;
+  animation: fadeUp 0.5s 0.1s both;
+}
+.ad-header::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0.6;
+}
+.ad-header-glow {
+  position: absolute; top: -80px; right: -60px;
+  width: 350px; height: 350px; pointer-events: none;
+  background: radial-gradient(circle, rgba(0,212,255,0.05), transparent);
+}
+.ad-header-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 1.5rem;
+}
+.ad-header-left h1 {
+  font-family: var(--ff-head); font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 800; letter-spacing: -0.025em; margin-bottom: 0.35rem;
+}
+.ad-header-left p { font-size: 0.875rem; color: var(--sub); margin: 0; word-break: break-all; }
+.ad-header-left .ad-date { font-size: 0.72rem; color: var(--muted); font-family: monospace; margin-top: 0.3rem; }
+
+.ad-verdict {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.5rem 1.5rem; border-radius: 100px;
+  font-family: var(--ff-head); font-size: 1rem; font-weight: 800;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.ad-verdict.genuine { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,229,160,0.25); }
+.ad-verdict.fake    { background: var(--red-soft);   color: var(--red);   border: 1px solid rgba(255,58,92,0.25); }
+.ad-verdict.partial { background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(245,166,35,0.25); }
+
+.ad-seg-count {
+  margin-top: 0.5rem;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  font-size: 0.72rem; font-family: monospace; color: var(--amber);
+  background: var(--amber-glow); border: 1px solid rgba(245,166,35,0.2);
+  padding: 0.3rem 0.75rem; border-radius: 100px;
+}
+
+/* ── ALERT BANNERS ── */
+.ad-alert {
+  display: flex; align-items: flex-start; gap: 1rem;
+  padding: 1.1rem 1.5rem; border-radius: 12px;
+  margin-bottom: 1.5rem; font-size: 0.875rem; line-height: 1.6;
+  animation: fadeUp 0.5s 0.2s both;
+}
+.ad-alert i { font-size: 1.2rem; flex-shrink: 0; margin-top: 0.1rem; }
+.ad-alert.warning { background: var(--amber-glow); border: 1px solid rgba(245,166,35,0.22); color: var(--amber); }
+.ad-alert.danger  { background: var(--red-soft);   border: 1px solid rgba(255,58,92,0.22);  color: var(--red); }
+.ad-alert strong  { display: block; font-weight: 700; margin-bottom: 0.2rem; }
+
+/* ── MAIN GRID ── */
+.ad-grid {
+  display: grid; grid-template-columns: 1fr 340px;
+  gap: 1.5rem;
+  animation: fadeUp 0.5s 0.3s both;
+}
+@media(max-width:960px){ .ad-grid{ grid-template-columns: 1fr; } }
+
+/* ── CARDS ── */
+.ad-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+.ad-card:last-child { margin-bottom: 0; }
+.ad-card-head {
+  padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 0.6rem;
+  background: rgba(255,255,255,0.015);
+}
+.ad-card-head h3 {
+  font-family: var(--ff-head); font-size: 0.9rem; font-weight: 700; color: var(--text);
+}
+.ad-card-head-icon {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: var(--cyan-soft); border: 1px solid rgba(0,212,255,0.15);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--cyan); font-size: 0.75rem;
+}
+.ad-card-body { padding: 1.5rem; }
+
+/* ── PLOT ── */
+.ad-plot img {
+  width: 100%; border-radius: 10px; display: block;
+  border: 1px solid var(--border);
+}
+
+/* ── FEATURES GRID ── */
+.ad-feats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+}
+.ad-feat {
+  background: var(--panel); padding: 1rem 1.1rem;
+  text-align: center; transition: background 0.2s; cursor: default;
+}
+.ad-feat:hover { background: var(--lift); }
+.ad-feat-val {
+  font-family: var(--ff-head); font-size: 1.2rem; font-weight: 800;
+  color: var(--cyan); margin-bottom: 0.3rem; line-height: 1;
+}
+.ad-feat-lbl { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-family: monospace; }
+
+/* ── SEGMENTS TABLE ── */
+.ad-seg-table {
+  width: 100%; border-collapse: collapse;
+}
+.ad-seg-table thead tr {
+  background: rgba(255,255,255,0.025);
+  border-bottom: 1px solid var(--border);
+}
+.ad-seg-table th {
+  padding: 0.65rem 1rem; text-align: left;
+  font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); font-family: monospace; font-weight: 600;
+}
+.ad-seg-table td {
+  padding: 0.7rem 1rem; font-size: 0.85rem; font-family: monospace;
+  border-bottom: 1px solid var(--border); color: var(--sub);
+}
+.ad-seg-table tr:last-child td { border-bottom: none; }
+.ad-seg-table tr:hover td { background: var(--lift); }
+.seg-score-hi { color: var(--red); font-weight: 700; }
+.seg-score-lo { color: var(--amber); font-weight: 700; }
+
+/* ── EXPLANATION BOX ── */
+.ad-explain {
+  background: var(--lift); border: 1px solid var(--border);
+  border-radius: 10px; padding: 1.25rem 1.5rem;
+  font-size: 0.875rem; color: var(--sub); line-height: 1.75;
+}
+.ad-explain strong { color: var(--text); }
+.ad-explain ul { margin: 0.5rem 0 0 1.25rem; }
+.ad-explain li { margin-bottom: 0.25rem; }
+.ad-explain-meta {
+  margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);
+  font-family: monospace; font-size: 0.78rem; color: var(--muted);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 1.5rem;
+}
+.ad-explain-meta span b { color: var(--sub); font-weight: 600; }
+
+/* ── DOWNLOAD ROW ── */
+.ad-dl-row {
+  display: flex; gap: 0.75rem; flex-wrap: wrap;
+  padding-top: 1.5rem; border-top: 1px solid var(--border); margin-top: 1.5rem;
+}
+
+/* ── SIDE PANEL ── */
+.ad-side { display: flex; flex-direction: column; gap: 1.5rem; }
+
+/* Confidence ring */
+.ad-conf-wrap { text-align: center; padding: 0.5rem 0; }
+.ad-conf-num {
+  font-family: var(--ff-head); font-size: 3rem; font-weight: 800;
+  color: var(--cyan); line-height: 1; margin-bottom: 0.25rem;
+}
+.ad-conf-tag {
+  font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+  font-family: monospace; margin-bottom: 1rem;
+}
+.ad-conf-tag.hi { color: var(--green); }
+.ad-conf-tag.mid { color: var(--amber); }
+.ad-conf-tag.lo { color: var(--red); }
+.ad-conf-track {
+  height: 8px; background: rgba(255,255,255,0.07);
+  border-radius: 4px; overflow: hidden;
+}
+.ad-conf-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+
+/* Info list */
+.ad-info-list { display: flex; flex-direction: column; }
+.ad-info-row {
+  display: flex; flex-direction: column;
+  padding: 0.9rem 0; border-bottom: 1px solid var(--border);
+}
+.ad-info-row:last-child { border-bottom: none; }
+.ad-info-lbl {
+  font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); font-family: monospace; margin-bottom: 0.25rem;
+}
+.ad-info-val { font-size: 0.875rem; font-weight: 600; color: var(--text); word-break: break-all; }
+
+/* Audio player */
+audio { width: 100%; border-radius: 8px; margin-top: 0.75rem; }
+.ad-file-path {
+  font-family: monospace; font-size: 0.72rem; color: var(--muted);
+  background: var(--lift); border: 1px solid var(--border);
+  border-radius: 6px; padding: 0.65rem 0.85rem; word-break: break-all;
+  margin-bottom: 0.75rem;
+}
+
+/* Buttons */
+.ad-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.6rem 1.25rem; border-radius: 7px;
+  font-size: 0.875rem; font-weight: 600; cursor: pointer;
+  border: none; text-decoration: none; transition: all 0.18s;
+  font-family: var(--ff-body);
+}
+.ad-btn-primary {
+  background: linear-gradient(135deg, var(--cyan), #0099dd); color: var(--ink);
+  box-shadow: 0 0 18px rgba(0,212,255,0.25);
+}
+.ad-btn-primary:hover { box-shadow: 0 0 28px rgba(0,212,255,0.45); transform: translateY(-1px); color: var(--ink); }
+.ad-btn-ghost {
+  background: transparent; color: var(--text); border: 1px solid var(--border);
+}
+.ad-btn-ghost:hover { border-color: var(--border-hi); background: var(--cyan-soft); transform: translateY(-1px); color: var(--text); }
+.ad-btn-danger {
+  background: linear-gradient(135deg, var(--red), #cc1f3c); color: #fff;
+  box-shadow: 0 0 18px rgba(255,58,92,0.2);
+}
+.ad-btn-danger:hover { box-shadow: 0 0 28px rgba(255,58,92,0.4); transform: translateY(-1px); color: #fff; }
+.ad-btn-full { width: 100%; justify-content: center; }
+
+/* Pred detail rows */
+.ad-pred-rows { display: flex; flex-direction: column; gap: 0; }
+.ad-pred-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.7rem 0; border-bottom: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+.ad-pred-row:last-child { border-bottom: none; }
+.ad-pred-k { color: var(--sub); font-family: monospace; }
+.ad-pred-v { font-weight: 700; color: var(--text); font-family: monospace; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ad-root">
+
+  {% set prediction       = record.prediction %}
+  {% set confidence_float = record.confidence | float %}
+  {% set pred_details     = details.prediction_details if details and details.prediction_details else {} %}
+  {% set spoof_segments   = pred_details.spoof_segments if pred_details.spoof_segments else [] %}
+  {% set is_partial       = prediction == 'PARTIAL_SPOOF' %}
+  {% set raw_score        = pred_details.raw_score %}
+  {% set det_threshold    = pred_details.detection_threshold | default(0.45) %}
+  {% set conf_threshold   = pred_details.confirmation_threshold | default(0.65) %}
+  {% set det_method       = pred_details.detection_method | default('Sliding Window Analysis') %}
+
+  <!-- ── PAGE HEADER ── -->
+  <div class="ad-header">
+    <div class="ad-header-glow"></div>
+    <div class="ad-header-inner">
+      <div class="ad-header-left">
+        <h1>Analysis Details</h1>
+        <p>{{ record.filename }}</p>
+        <div class="ad-date">Analyzed · {{ record.created_at }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="ad-verdict {% if is_partial %}partial{% elif prediction == 'REAL' %}genuine{% else %}fake{% endif %}">
+          <i class="fas fa-{% if is_partial %}exclamation-triangle{% elif prediction == 'REAL' %}check-circle{% else %}times-circle{% endif %}"></i>
+          {% if is_partial %}PARTIAL SPOOF{% else %}{{ prediction }}{% endif %}
+        </div>
+        {% if is_partial %}
+        <div><div class="ad-seg-count"><i class="fas fa-cut"></i> {{ spoof_segments|length }} spoof segment{{ 's' if spoof_segments|length != 1 }}</div></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert banners -->
+  {% if is_partial %}
+  <div class="ad-alert warning">
+    <i class="fas fa-exclamation-triangle"></i>
+    <div>
+      <strong>Partial Spoofing Detected</strong>
+      {{ spoof_segments|length }} segment{{ 's' if spoof_segments|length != 1 }} of this audio
+      {{ 'show' if spoof_segments|length != 1 else 'shows' }} signs of manipulation. The rest appears genuine.
+    </div>
+  </div>
+  {% elif prediction == 'FAKE' %}
+  <div class="ad-alert danger">
+    <i class="fas fa-times-circle"></i>
+    <div>
+      <strong>Synthetic / Spoofed Audio Detected</strong>
+      This audio shows strong characteristics of synthetic or manipulated speech throughout.
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── MAIN GRID ── -->
+  <div class="ad-grid">
+
+    <!-- ──── LEFT COLUMN ──── -->
+    <div>
+
+      <!-- Plot -->
+      {% if record.plot_path %}
+      <div class="ad-card">
+        <div class="ad-card-head">
+          <div class="ad-card-head-icon"><i class="fas fa-chart-area"></i></div>
+          <h3>Visual Analysis</h3>
+        </div>
+        <div class="ad-card-body ad-plot">
+          <img src="{{ url_for('static', filename='plots/' + record.plot_path) }}"
+               alt="Analysis Plot"
+               onerror="this.parentElement.innerHTML='<p style=\'color:var(--muted);font-size:.85rem;\'>⚠ Plot not available</p>'">
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Audio Features -->
+      <div class="ad-card">
+        <div class="ad-card-head">
+          <div class="ad-card-head-icon"><i class="fas fa-wave-square"></i></div>
+          <h3>Audio Features</h3>
+        </div>
+        <div class="ad-card-body">
+          {% if details and details.audio_features %}
+            {% set af = details.audio_features %}
+            <div class="ad-feats">
+              <div class="ad-feat">
+                <div class="ad-feat-val">{% if af.duration is not none %}{{ "%.2f"|format(af.duration|float) }}s{% else %}N/A{% endif %}</div>
+                <div class="ad-feat-lbl">Duration</div>
+              </div>
+              <div class="ad-feat">
+                <div class="ad-feat-val">{% if af.sample_rate is not none %}{{ (af.sample_rate|float/1000)|round(1) }}kHz{% else %}N/A{% endif %}</div>
+                <div class="ad-feat-lbl">Sample Rate</div>
+              </div>
+              <div class="ad-feat">
+                <div class="ad-feat-val">{% if af.rms_energy is not none %}{{ "%.4f"|format(af.rms_energy|float) }}{% else %}N/A{% endif %}</div>
+                <div class="ad-feat-lbl">RMS Energy</div>
+              </div>
+              <div class="ad-feat">
+                <div class="ad-feat-val">{% if af.spectral_centroid is not none %}{{ "%.0f"|format(af.spectral_centroid|float) }}Hz{% else %}N/A{% endif %}</div>
+                <div class="ad-feat-lbl">Spectral Centroid</div>
+              </div>
+              {% if af.zero_crossing_rate is not none %}
+              <div class="ad-feat">
+                <div class="ad-feat-val">{{ "%.4f"|format(af.zero_crossing_rate|float) }}</div>
+                <div class="ad-feat-lbl">Zero Cross Rate</div>
+              </div>
+              {% endif %}
+              {% if af.recording_source %}
+              <div class="ad-feat">
+                <div class="ad-feat-val" style="font-size:0.8rem;">{{ af.recording_source }}</div>
+                <div class="ad-feat-lbl">Source</div>
+              </div>
+              {% endif %}
+            </div>
+          {% else %}
+            <p style="color:var(--muted);font-size:.85rem;">No feature data available.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Spoof Segments -->
+      {% if spoof_segments|length > 0 %}
+      <div class="ad-card">
+        <div class="ad-card-head">
+          <div class="ad-card-head-icon" style="background:var(--red-soft);border-color:rgba(255,58,92,0.2);color:var(--red);"><i class="fas fa-exclamation"></i></div>
+          <h3>Detected Spoof Segments ({{ spoof_segments|length }})</h3>
+        </div>
+        <div class="ad-card-body" style="padding:0;">
+          <table class="ad-seg-table">
+            <thead><tr>
+              <th>#</th><th>Start (s)</th><th>End (s)</th><th>Duration (s)</th><th>Score</th><th>Confidence</th>
+            </tr></thead>
+            <tbody>
+              {% for seg in spoof_segments %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ "%.3f"|format(seg.start|float) }}</td>
+                <td>{{ "%.3f"|format(seg.end|float) }}</td>
+                <td>{{ "%.3f"|format(seg.duration|float) if seg.duration else "%.3f"|format((seg.end - seg.start)|float) }}</td>
+                <td><span class="{% if seg.score|float >= 0.65 %}seg-score-hi{% else %}seg-score-lo{% endif %}">{{ "%.4f"|format(seg.score|float) }}</span></td>
+                <td>{{ "%.1f"|format((seg.confidence|float)*100) }}%</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Explanation -->
+      <div class="ad-card">
+        <div class="ad-card-head">
+          <div class="ad-card-head-icon"><i class="fas fa-info"></i></div>
+          <h3>Analysis Explanation</h3>
+        </div>
+        <div class="ad-card-body">
+          <div class="ad-explain">
+            {% if is_partial %}
+              <p><strong>⚠️ Partial Spoof Detected:</strong> Only certain portions exhibit spoofing. The model detected localised segments where acoustic patterns differ from natural human speech.</p>
+            {% elif prediction == 'FAKE' %}
+              <p><strong>🚨 Spoof Detected:</strong> This audio shows characteristics consistent with synthetic or manipulated voices.</p>
+              <ul>
+                <li>Abnormal spectral distribution</li>
+                <li>Inconsistent pitch patterns</li>
+                <li>Artifacts from voice synthesis algorithms</li>
+                <li>Unnatural formant transitions</li>
+              </ul>
+            {% else %}
+              <p><strong>✅ Genuine Voice:</strong> This audio exhibits characteristics consistent with natural human speech.</p>
+              <ul>
+                <li>Natural pitch variations</li>
+                <li>Consistent spectral patterns</li>
+                <li>Normal formant structure</li>
+                <li>Natural breathing and pause patterns</li>
+              </ul>
+            {% endif %}
+            <div class="ad-explain-meta">
+              <span><b>Method:</b> {{ det_method }}</span>
+              <span><b>Raw Score:</b> {% if raw_score is not none %}{{ "%.4f"|format(raw_score|float) }}{% else %}N/A{% endif %}</span>
+              <span><b>Det. Threshold:</b> {{ det_threshold }}</span>
+              <span><b>Conf. Threshold:</b> {{ conf_threshold }}</span>
+              <span><b>Windows:</b> {{ pred_details.num_windows_analyzed | default('N/A') }}</span>
+            </div>
+          </div>
+
+          <div class="ad-dl-row">
+            <a href="{{ url_for('download_report', record_id=record.id) }}" class="ad-btn ad-btn-danger">
+              <i class="fas fa-file-pdf"></i> PDF Report
+            </a>
+            <button onclick="downloadTxtReport()" class="ad-btn ad-btn-ghost">
+              <i class="fas fa-file-alt"></i> Text Report
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /left col -->
+
+    <!-- ──── RIGHT COLUMN ──── -->
+    <div class="ad-side">
+
+      <!-- Confidence -->
+      <div class="ad-card">
+        <div class="ad-card-head">
+          <div class="ad-card-head-icon"><i class="fas fa-tachometer-alt"></i></div>
+          <h3>Confidence</h3>
+        </div>
+        <div class="ad-card-body">
+          <div class="ad-conf-wrap">
+            <div class="ad-conf-num">{{ "%.1f"|format(confidence_float) }}%</div>
+            <div class="ad-conf-tag {% if confidence_float >= 80 %}hi{% elif confidence_float >= 60 %}mid{% else %}lo{% endif %}">
+              {% if confidence_float >= 80 %}High Confidence{% elif confidence_float >= 60 %}Medium Confidence{% else %}Low Confidence{% endif %}
+            </div>
+            <div class="ad-conf-track">
+              <div class="ad-conf-fill" style="
+                width:{{ [confidence_float,100]|min }}%;
+                background:{% if confidence_float >= 80 %}var(--green){% elif confidence_float >= 60 %}var(--amber){% else %}var(--red){% endif %};">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- File Info -->
+      <div class="ad-card">
+        <div class="ad-card-head">
+          <div class="ad-card-head-icon"><i class="fas fa-file-audio"></i></div>
+          <h3>File Information</h3>
+        </div>
+        <div class="ad-card-body" style="padding:0 1.5rem;">
+          <div class="ad-info-list">
+            <div class="ad-info-row">
+              <div class="ad-info-lbl">Filename</div>
+              <div class="ad-info-val">{{ record.filename | truncate(40) }}</div>
+            </div>
+            <div class="ad-info-row">
+              <div class="ad-info-lbl">Analysis Date</div>
+              <div class="ad-info-val">{{ record.created_at }}</div>
+            </div>
+            <div class="ad-info-row">
+              <div class="ad-info-lbl">Detection Method</div>
+              <div class="ad-info-val">{{ det_method }}</div>
+            </div>
+            <div class="ad-info-row">
+              <div class="ad-info-lbl">Record ID</div>
+              <div class="ad-info-val">#{{ record.id }}</div>
+            </div>
+            <div class="ad-info-row">
+              <div class="ad-info-lbl">Model Version</div>
+              <div class="ad-info-val">{{ pred_details.model_version | default('Conformer_v1.0') }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio Preview -->
+      <div class="ad-card">
+        <div class="ad-card-head">
+          <div class="ad-card-head-icon"><i class="fas fa-play"></i></div>
+          <h3>Audio Preview</h3>
+        </div>
+        <div class="ad-card-body">
+          <div class="ad-file-path">uploads/{{ record.filename }}</div>
+          {% if record.filename and record.filename != 'None' %}
+          <audio controls>
+            <source src="{{ url_for('static', filename='uploads/' + record.filename) }}" type="audio/wav">
+            Your browser does not support audio.
+          </audio>
+          <p style="font-size:0.78rem;color:var(--muted);margin-top:0.5rem;">Click play to listen to the analysed audio</p>
+          {% else %}
+          <div style="background:var(--red-soft);color:var(--red);padding:0.85rem;border-radius:8px;text-align:center;font-size:0.875rem;border:1px solid rgba(255,58,92,0.2);">
+            <i class="fas fa-exclamation-circle"></i> Audio file not available
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Prediction Details -->
+      <div class="ad-card">
+        <div class="ad-card-head">
+          <div class="ad-card-head-icon"><i class="fas fa-microchip"></i></div>
+          <h3>Prediction Details</h3>
+        </div>
+        <div class="ad-card-body" style="padding:0 1.5rem;">
+          {% if pred_details %}
+          <div class="ad-pred-rows">
+            <div class="ad-pred-row"><span class="ad-pred-k">raw_score</span><span class="ad-pred-v">{% if raw_score is not none %}{{ "%.4f"|format(raw_score|float) }}{% else %}N/A{% endif %}</span></div>
+            <div class="ad-pred-row"><span class="ad-pred-k">conf_score</span><span class="ad-pred-v">{% if pred_details.confidence_score is not none %}{{ "%.4f"|format(pred_details.confidence_score|float) }}{% else %}N/A{% endif %}</span></div>
+            <div class="ad-pred-row"><span class="ad-pred-k">threshold</span><span class="ad-pred-v">{{ pred_details.threshold | default(0.5) }}</span></div>
+            <div class="ad-pred-row"><span class="ad-pred-k">det_threshold</span><span class="ad-pred-v">{{ det_threshold }}</span></div>
+            <div class="ad-pred-row"><span class="ad-pred-k">spoof_segments</span><span class="ad-pred-v">{{ spoof_segments|length }}</span></div>
+            <div class="ad-pred-row"><span class="ad-pred-k">windows_analyzed</span><span class="ad-pred-v">{{ pred_details.num_windows_analyzed | default('N/A') }}</span></div>
+          </div>
+          {% else %}
+          <p style="color:var(--muted);font-size:.85rem;padding:0.5rem 0;">No prediction details available.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="ad-card">
+        <div class="ad-card-head">
+          <div class="ad-card-head-icon"><i class="fas fa-bolt"></i></div>
+          <h3>Actions</h3>
+        </div>
+        <div class="ad-card-body" style="display:flex;flex-direction:column;gap:0.6rem;">
+          <a href="{{ url_for('dashboard') }}" class="ad-btn ad-btn-ghost ad-btn-full"><i class="fas fa-arrow-left"></i> Dashboard</a>
+          <a href="{{ url_for('full_history') }}" class="ad-btn ad-btn-ghost ad-btn-full"><i class="fas fa-history"></i> History</a>
+          <a href="{{ url_for('download_report', record_id=record.id) }}" class="ad-btn ad-btn-danger ad-btn-full"><i class="fas fa-file-pdf"></i> Download PDF</a>
+        </div>
+      </div>
+
+    </div><!-- /right col -->
+  </div><!-- /grid -->
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function downloadTxtReport() {
+    const reportData = {
+        record_id:  "{{ record.id }}",
+        filename:   "{{ record.filename | replace('"', '\\"') }}",
+        prediction: "{{ record.prediction }}",
+        confidence: {{ record.confidence | float }},
+        date:       "{{ record.created_at }}",
+        details:    {{ details | tojson | safe if details else '{}' }}
+    };
+    const segs = reportData.details.prediction_details?.spoof_segments || [];
+    let segText = '';
+    if (segs.length > 0) {
+        segText = '\nSPOOF SEGMENTS\n' + '-'.repeat(30) + '\n';
+        segs.forEach((s, i) => {
+            segText += `  ${i+1}. ${s.start.toFixed(3)}s – ${s.end.toFixed(3)}s  score: ${s.score.toFixed(4)}  conf: ${(s.confidence*100).toFixed(1)}%\n`;
+        });
+    }
+    const af = reportData.details.audio_features || {};
+    const pd = reportData.details.prediction_details || {};
+    const content = [
+        'SPECTRAGUARD ANALYSIS REPORT', '='.repeat(40), '',
+        `Record ID    : #${reportData.record_id}`,
+        `Filename     : ${reportData.filename}`,
+        `Prediction   : ${reportData.prediction}`,
+        `Confidence   : ${reportData.confidence.toFixed(1)}%`,
+        `Analysis Date: ${reportData.date}`, '',
+        'AUDIO FEATURES', '-'.repeat(30),
+        `Duration         : ${af.duration ? af.duration.toFixed(2)+'s' : 'N/A'}`,
+        `Sample Rate      : ${af.sample_rate || 'N/A'} Hz`,
+        `RMS Energy       : ${af.rms_energy ? af.rms_energy.toFixed(6) : 'N/A'}`,
+        `Spectral Centroid: ${af.spectral_centroid ? af.spectral_centroid.toFixed(0)+' Hz' : 'N/A'}`,
+        `Source           : ${af.recording_source || 'N/A'}`, '',
+        'PREDICTION DETAILS', '-'.repeat(30),
+        `Raw Score             : ${pd.raw_score != null ? pd.raw_score.toFixed(4) : 'N/A'}`,
+        `Detection Threshold   : ${pd.detection_threshold || 0.45}`,
+        `Confirmation Threshold: ${pd.confirmation_threshold || 0.65}`,
+        `Detection Method      : ${pd.detection_method || 'N/A'}`,
+        `Windows Analysed      : ${pd.num_windows_analyzed || 'N/A'}`,
+        segText, '',
+        '='.repeat(40),
+        `Generated by SpectraGuard on ${new Date().toLocaleString()}`,
+    ].join('\n');
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `spectraguard_report_${reportData.record_id}_${Date.now()}.txt`;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+</script>
+{% endblock %}

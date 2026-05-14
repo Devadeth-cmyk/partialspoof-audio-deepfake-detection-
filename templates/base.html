@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SpectraGuard{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+    /* ── DESIGN TOKENS ── */
+    :root {
+      --ink:        #07080e;
+      --deep:       #0b0d17;
+      --panel:      #10121f;
+      --lift:       #151829;
+      --border:     rgba(255,255,255,0.06);
+      --border-hi:  rgba(0,212,255,0.25);
+      --cyan:       #00d4ff;
+      --cyan-glow:  rgba(0,212,255,0.18);
+      --cyan-soft:  rgba(0,212,255,0.08);
+      --amber:      #f5a623;
+      --red:        #ff3a5c;
+      --red-soft:   rgba(255,58,92,0.10);
+      --green:      #00e5a0;
+      --green-soft: rgba(0,229,160,0.10);
+      --text:       #dde4f0;
+      --sub:          #cbd5e1;
+      --muted:        #cbd5e1;
+
+      --ff-head:    'Syne', sans-serif;
+      --ff-body:    'DM Sans', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--ink);
+      color: var(--text);
+      font-family: var(--ff-body);
+      font-weight: 400;
+      line-height: 1.6;
+      overflow-x: hidden;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Noise grain overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 900;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+      opacity: 0.5;
+    }
+
+    /* ── NAVBAR ── */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      background: rgba(7,8,14,0.75);
+      backdrop-filter: blur(24px) saturate(1.4);
+      border-bottom: 1px solid var(--border);
+      animation: navIn 0.5s ease both;
+    }
+    @keyframes navIn { from{transform:translateY(-100%);opacity:0} to{transform:none;opacity:1} }
+
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 2rem;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Logo */
+    .logo {
+      display: flex; align-items: center; gap: 0.65rem;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--cyan) 0%, #0088cc 100%);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 18px var(--cyan-glow);
+      flex-shrink: 0;
+    }
+    .logo-mark svg { width: 18px; height: 18px; }
+    .logo-text {
+      font-family: var(--ff-head);
+      font-weight: 800; font-size: 1.1rem;
+      letter-spacing: -0.02em; color: var(--text);
+    }
+    .logo-text b { color: var(--cyan); font-weight: 800; }
+
+    /* Nav links */
+    .nav-menu {
+      display: flex; align-items: center; gap: 0.25rem;
+    }
+    .nav-link {
+      padding: 0.45rem 1rem;
+      font-size: 0.875rem; font-weight: 500;
+      color: var(--sub); text-decoration: none;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .nav-link i { font-size: 0.8rem; opacity: 0.75; }
+    .nav-link:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+
+    /* Special nav links */
+    .nav-link.logout {
+      color: var(--red);
+    }
+    .nav-link.logout:hover { background: var(--red-soft); color: var(--red); }
+
+    .nav-link.register {
+      margin-left: 0.25rem;
+      background: var(--cyan);
+      color: var(--ink) !important;
+      font-weight: 700;
+      border-radius: 7px;
+      box-shadow: 0 0 20px rgba(0,212,255,0.3);
+      transition: box-shadow 0.2s, transform 0.15s;
+    }
+    .nav-link.register:hover {
+      box-shadow: 0 0 35px rgba(0,212,255,0.5);
+      transform: translateY(-1px);
+    }
+
+    /* Mobile menu */
+    .mobile-menu-btn {
+      display: none;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--sub); padding: 0.45rem 0.7rem;
+      border-radius: 6px; cursor: pointer;
+      font-size: 1rem;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .mobile-menu-btn:hover { border-color: var(--border-hi); color: var(--text); }
+
+    @media (max-width: 768px) {
+      .mobile-menu-btn { display: block; }
+      .nav-menu {
+        display: none;
+        position: absolute; top: 64px; left: 0; right: 0;
+        flex-direction: column; align-items: stretch;
+        background: rgba(7,8,14,0.97);
+        backdrop-filter: blur(24px);
+        border-bottom: 1px solid var(--border);
+        padding: 0.75rem 1.5rem 1.25rem;
+        gap: 0.2rem;
+      }
+      .nav-menu.open { display: flex; }
+      .nav-link { padding: 0.65rem 1rem; }
+    }
+
+    /* ── FLASH MESSAGES ── */
+    .flash-container {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%);
+      z-index: 300; width: 100%; max-width: 600px; padding: 0 1rem;
+      display: flex; flex-direction: column; gap: 0.5rem;
+      pointer-events: none;
+    }
+    .flash-message {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.85rem 1.25rem;
+      border-radius: 10px;
+      font-size: 0.875rem; font-weight: 500;
+      border: 1px solid;
+      backdrop-filter: blur(12px);
+      pointer-events: all;
+      animation: flashIn 0.3s ease both;
+    }
+    @keyframes flashIn { from{opacity:0;transform:translateY(-8px)} to{opacity:1;transform:none} }
+
+    .flash-message.success {
+      background: var(--green-soft); color: var(--green); border-color: rgba(0,229,160,0.2);
+    }
+    .flash-message.error, .flash-message.danger {
+      background: var(--red-soft); color: var(--red); border-color: rgba(255,58,92,0.2);
+    }
+    .flash-message.warning {
+      background: rgba(245,166,35,0.1); color: var(--amber); border-color: rgba(245,166,35,0.2);
+    }
+    .flash-message.info {
+      background: var(--cyan-soft); color: var(--cyan); border-color: var(--border-hi);
+    }
+    .flash-close {
+      background: none; border: none; cursor: pointer;
+      color: inherit; opacity: 0.6; font-size: 1.1rem;
+      padding: 0 0 0 1rem; line-height: 1;
+      transition: opacity 0.2s;
+    }
+    .flash-close:hover { opacity: 1; }
+
+    /* ── MAIN CONTENT ── */
+    .main-content {
+      flex: 1;
+      padding-top: 64px; /* offset for fixed navbar */
+    }
+
+    /* ── FOOTER ── */
+    .footer {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      margin-top: auto;
+    }
+    .footer-content {
+      max-width: 1200px; margin: 0 auto;
+      padding: 3rem 2rem 2rem;
+      display: grid; grid-template-columns: 2fr 1fr 1fr;
+      gap: 3rem;
+    }
+    @media(max-width:700px){ .footer-content{ grid-template-columns: 1fr; gap: 2rem; } }
+
+    .footer-section h3 {
+      font-family: var(--ff-head); font-weight: 800; font-size: 1rem;
+      letter-spacing: -0.01em; color: var(--text);
+      display: flex; align-items: center; gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .footer-section h3 i { color: var(--cyan); }
+    .footer-section h3 b { color: var(--cyan); }
+    .footer-section h4 {
+      font-family: var(--ff-head); font-weight: 700; font-size: 0.78rem;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 1rem;
+    }
+    .footer-section p {
+      font-size: 0.875rem; color: var(--sub); line-height: 1.7;
+    }
+    .footer-section p i { color: var(--cyan); margin-right: 0.4rem; opacity: 0.7; }
+    .footer-section a {
+      display: block; font-size: 0.875rem; color: var(--sub);
+      text-decoration: none; padding: 0.2rem 0;
+      transition: color 0.2s;
+    }
+    .footer-section a:hover { color: var(--cyan); }
+
+    .footer-bottom {
+      border-top: 1px solid var(--border);
+      padding: 1.25rem 2rem;
+      text-align: center;
+      font-size: 0.78rem; color: var(--muted);
+      font-family: monospace; letter-spacing: 0.05em;
+    }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- ── NAVBAR ── -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="logo">
+                <div class="logo-mark">
+                    <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M1 9h2l2-5 2 10 2-7 2 4 2-2h2" stroke="#07080e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <span class="logo-text">Spectra<b>Guard</b></span>
+            </a>
+
+            <div class="nav-menu" id="navMenu">
+                <a href="/" class="nav-link"><i class="fas fa-home"></i> Home</a>
+                {% if 'user' in session %}
+                    <a href="/dashboard" class="nav-link"><i class="fas fa-chart-line"></i> Dashboard</a>
+                    <a href="/profile" class="nav-link"><i class="fas fa-user"></i> Profile</a>
+                    <a href="/logout" class="nav-link logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                {% else %}
+                    <a href="/login" class="nav-link"><i class="fas fa-sign-in-alt"></i> Sign in</a>
+                    <a href="/register" class="nav-link register"><i class="fas fa-user-plus"></i> Get started</a>
+                {% endif %}
+            </div>
+
+            <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ── FLASH MESSAGES ── -->
+    <div class="flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message {{ category }}">
+                        <span>{{ message }}</span>
+                        <button class="flash-close">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- ── MAIN CONTENT ── -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ── FOOTER ── -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3><i class="fas fa-wave-square"></i> Spectra<b>Guard</b></h3>
+                <p>Advanced AI-powered voice forensics and anti-spoof detection platform, built on research-grade Conformer architecture.</p>
+            </div>
+            <div class="footer-section">
+                <h4>Navigation</h4>
+                <a href="/">Home</a>
+                <a href="/dashboard">Dashboard</a>
+                <a href="/register">Register</a>
+                <a href="/login">Sign in</a>
+            </div>
+            <div class="footer-section">
+                <h4>Contact</h4>
+                <p><i class="fas fa-envelope"></i> support@spectraguard.ai</p>
+                <p><i class="fas fa-phone"></i> +1 (555) 123-4567</p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; <span id="footerYear">2026</span> SpectraGuard — Voice forensics powered by Conformer AI
+        </div>
+    </footer>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+    /* Mobile menu toggle */
+    const mobileBtn  = document.getElementById('mobileMenuBtn');
+    const navMenu    = document.getElementById('navMenu');
+    if (mobileBtn && navMenu) {
+        mobileBtn.addEventListener('click', () => {
+            navMenu.classList.toggle('open');
+            mobileBtn.querySelector('i').classList.toggle('fa-bars');
+            mobileBtn.querySelector('i').classList.toggle('fa-times');
+        });
+    }
+
+    /* Flash close */
+    document.querySelectorAll('.flash-close').forEach(btn => {
+        btn.addEventListener('click', function () {
+            this.parentElement.style.opacity = '0';
+            this.parentElement.style.transform = 'translateY(-8px)';
+            this.parentElement.style.transition = 'all 0.25s ease';
+            setTimeout(() => this.parentElement.remove(), 250);
+        });
+    });
+
+    /* Auto-dismiss flash after 5s */
+    document.querySelectorAll('.flash-message').forEach(el => {
+        setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(-8px)';
+            el.style.transition = 'all 0.4s ease';
+            setTimeout(() => el.remove(), 400);
+        }, 5000);
+    });
+
+    /* Footer year */
+    const fy = document.getElementById('footerYear');
+    if (fy) fy.textContent = new Date().getFullYear();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!-- templates/404.html -->
+{% extends "base.html" %}
+
+{% block title %}Page Not Found - SpectraGuard{% endblock %}
+
+{% block content %}
+<div style="text-align: center; padding: 4rem 2rem; color: white;">
+    <div style="font-size: 8rem; font-weight: bold; margin-bottom: 2rem;">404</div>
+    <h1 style="font-size: 2.5rem; margin-bottom: 1rem;">Page Not Found</h1>
+    <p style="font-size: 1.25rem; margin-bottom: 2rem; opacity: 0.9;">
+        The page you're looking for doesn't exist or has been moved.
+    </p>
+    <a href="/" class="btn" style="width: auto; padding: 1rem 2rem;">
+        <i class="fas fa-home"></i> Back to Home
+    </a>
+</div>
+{% endblock %}

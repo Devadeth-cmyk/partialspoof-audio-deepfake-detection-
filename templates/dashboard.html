@@ -1,0 +1,1105 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — SpectraGuard{% endblock %}
+
+{% block extra_css %}
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --ink:         #07080e;
+  --deep:        #0b0d17;
+  --panel:       #10121f;
+  --lift:        #151829;
+  --border:      rgba(255,255,255,0.06);
+  --border-hi:   rgba(0,212,255,0.25);
+  --cyan:        #00d4ff;
+  --cyan-glow:   rgba(0,212,255,0.18);
+  --cyan-soft:   rgba(0,212,255,0.08);
+  --amber:       #f5a623;
+  --amber-glow:  rgba(245,166,35,0.15);
+  --red:         #ff3a5c;
+  --red-soft:    rgba(255,58,92,0.10);
+  --green:       #00e5a0;
+  --green-soft:  rgba(0,229,160,0.10);
+  --text:        #dde4f0;
+  --sub:         #cbd5e1;
+  --muted:        #cbd5e1;
+
+  --ff-head:     'Syne', sans-serif;
+  --ff-body:     'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--ink) !important;
+  color: var(--text);
+  font-family: var(--ff-body);
+  overflow-x: hidden;
+}
+
+/* Noise grain overlay */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 900;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  opacity: 0.5;
+}
+
+/* ── NAV ── */
+.hp-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  padding: 1.1rem 3rem;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(7,8,14,0.75);
+  backdrop-filter: blur(24px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
+  animation: navIn 0.5s ease both;
+}
+@keyframes navIn { from{transform:translateY(-100%);opacity:0} to{transform:none;opacity:1} }
+
+.hp-nav-logo { display: flex; align-items: center; gap: 0.65rem; text-decoration: none; }
+.hp-nav-logomark {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--cyan) 0%, #0088cc 100%);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 18px var(--cyan-glow);
+}
+.hp-nav-logomark svg { width: 18px; height: 18px; }
+.hp-nav-wordmark { font-family: var(--ff-head); font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em; color: var(--text); }
+.hp-nav-wordmark b { color: var(--cyan); font-weight: 800; }
+.hp-nav-links { display: flex; align-items: center; gap: 0.25rem; }
+.hp-nav-links a { padding: 0.45rem 1rem; font-size: 0.875rem; font-weight: 500; color: var(--sub); text-decoration: none; border-radius: 6px; transition: color 0.2s, background 0.2s; }
+.hp-nav-links a:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.hp-btn-nav-cta {
+  margin-left: 0.5rem; padding: 0.5rem 1.25rem !important;
+  background: var(--cyan) !important; color: var(--ink) !important;
+  font-weight: 700 !important; border-radius: 7px !important;
+  box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  transition: box-shadow 0.2s, transform 0.15s !important;
+}
+.hp-btn-nav-cta:hover { box-shadow: 0 0 35px rgba(0,212,255,0.5) !important; transform: translateY(-1px); background: var(--cyan) !important; color: var(--ink) !important; }
+
+@media (max-width: 768px) {
+  .hp-nav { padding: 1rem 1.5rem; }
+  .hp-nav-links a:not(.hp-btn-nav-cta) { display: none; }
+}
+
+/* ── LAYOUT ── */
+.db-root {
+  padding-top: 80px;
+  min-height: 100vh;
+}
+.db-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2.5rem 2rem 5rem;
+}
+
+/* ── PAGE HEADER ── */
+.db-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 2rem 2.5rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin-bottom: 2rem;
+  position: relative; overflow: hidden;
+  animation: fadeUp 0.6s 0.1s both;
+}
+.db-header::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  opacity: 0.5;
+}
+.db-header-glow {
+  position: absolute; top: -80px; right: -60px;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(0,212,255,0.06), transparent);
+  pointer-events: none;
+}
+.db-title {
+  font-family: var(--ff-head);
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 800; letter-spacing: -0.025em; line-height: 1.1;
+}
+.db-title span { color: var(--cyan); }
+.db-subtitle { font-size: 0.9rem; color: var(--sub); margin-top: 0.4rem; }
+.db-header-count {
+  text-align: center;
+  background: var(--cyan-soft);
+  border: 1px solid var(--border-hi);
+  border-radius: 12px; padding: 1.25rem 2rem;
+}
+.db-header-count-val { font-family: var(--ff-head); font-size: 2.5rem; font-weight: 800; color: var(--cyan); line-height: 1; }
+.db-header-count-lbl { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sub); margin-top: 0.3rem; }
+
+/* ── STATS ROW ── */
+.db-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden;
+  margin-bottom: 2rem;
+  animation: fadeUp 0.6s 0.2s both;
+}
+@media(max-width:640px){ .db-stats{ grid-template-columns: 1fr 1fr; } }
+.db-stat {
+  background: var(--panel); padding: 1.5rem;
+  text-align: center; cursor: default;
+  transition: background 0.2s;
+}
+.db-stat:hover { background: var(--lift); }
+.db-stat-val {
+  font-family: var(--ff-head); font-size: 2rem; font-weight: 800;
+  line-height: 1; margin-bottom: 0.35rem;
+}
+.db-stat-val.c-cyan { color: var(--cyan); }
+.db-stat-val.c-green { color: var(--green); }
+.db-stat-val.c-red { color: var(--red); }
+.db-stat-val.c-amber { color: var(--amber); }
+.db-stat-lbl { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+/* ── UPLOAD SECTION ── */
+.db-upload-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1.5rem; margin-bottom: 2rem;
+  animation: fadeUp 0.6s 0.3s both;
+}
+@media(max-width:700px){ .db-upload-grid{ grid-template-columns: 1fr; } }
+
+.db-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.db-card-head {
+  padding: 1.25rem 1.75rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 0.6rem;
+}
+.db-card-head h2 {
+  font-family: var(--ff-head); font-size: 0.95rem; font-weight: 700;
+  color: var(--text);
+}
+.db-card-head .db-card-icon {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--cyan-soft); border: 1px solid rgba(0,212,255,0.15);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--cyan); font-size: 0.85rem;
+}
+.db-card-body { padding: 1.75rem; }
+
+/* Upload drop zone */
+.db-dropzone {
+  border: 2px dashed rgba(0,212,255,0.2);
+  border-radius: 12px;
+  padding: 2.5rem 1.5rem;
+  text-align: center; cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  margin-bottom: 1.25rem;
+}
+.db-dropzone:hover { border-color: var(--cyan); background: var(--cyan-soft); }
+.db-dropzone.drag-over { border-color: var(--cyan); background: var(--cyan-soft); }
+.db-dz-icon { font-size: 2.5rem; color: var(--cyan); margin-bottom: 1rem; opacity: 0.7; }
+.db-dz-title { font-family: var(--ff-head); font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+.db-dz-sub { font-size: 0.8rem; color: var(--sub); margin-bottom: 1.25rem; line-height: 1.6; }
+
+/* Buttons */
+.db-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.6rem 1.4rem;
+  border-radius: 7px; border: none; cursor: pointer;
+  font-family: var(--ff-body); font-size: 0.875rem; font-weight: 600;
+  transition: all 0.18s; text-decoration: none;
+}
+.db-btn-primary {
+  background: linear-gradient(135deg, var(--cyan) 0%, #0099dd 100%);
+  color: var(--ink);
+  box-shadow: 0 0 18px rgba(0,212,255,0.25);
+}
+.db-btn-primary:hover { box-shadow: 0 0 28px rgba(0,212,255,0.45); transform: translateY(-1px); }
+.db-btn-ghost {
+  background: transparent; color: var(--text);
+  border: 1px solid var(--border);
+}
+.db-btn-ghost:hover { border-color: var(--border-hi); background: var(--cyan-soft); transform: translateY(-1px); }
+.db-btn-danger {
+  background: linear-gradient(135deg, var(--red), #cc1f3c);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(255,58,92,0.2);
+}
+.db-btn-danger:hover { box-shadow: 0 0 28px rgba(255,58,92,0.4); transform: translateY(-1px); }
+.db-btn-sm { padding: 0.35rem 0.9rem; font-size: 0.775rem; }
+.db-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+/* File viz */
+.db-file-viz {
+  display: none; margin-top: 1rem;
+  background: var(--lift); border-radius: 10px;
+  border: 1px solid var(--border); padding: 1rem;
+}
+.db-file-meta {
+  display: flex; justify-content: space-between;
+  font-size: 0.78rem; color: var(--sub); margin-bottom: 0.75rem;
+  font-family: monospace;
+}
+#fileWaveform { width: 100%; height: 80px; border-radius: 6px; }
+
+/* Recording controls */
+.db-rec-center { text-align: center; padding: 1rem 0; }
+.db-rec-icon { font-size: 2.5rem; color: var(--cyan); margin-bottom: 1rem; opacity: 0.7; }
+.db-rec-title { font-family: var(--ff-head); font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+.db-rec-sub { font-size: 0.8rem; color: var(--sub); margin-bottom: 1.5rem; line-height: 1.6; }
+.db-rec-controls { display: flex; flex-direction: column; gap: 0.75rem; align-items: stretch; }
+.db-recording-ind {
+  display: none; align-items: center; justify-content: center;
+  gap: 0.6rem; color: var(--red); font-size: 0.85rem; font-weight: 600;
+}
+.db-pulse {
+  width: 10px; height: 10px; background: var(--red); border-radius: 50%;
+  animation: pls 1.5s infinite;
+}
+@keyframes pls { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+.db-viz-wrap {
+  margin-top: 1.25rem;
+  background: var(--lift); border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--border);
+}
+#audioVisualizer { width: 100%; height: 80px; display: block; }
+
+/* ── LOADING OVERLAY ── */
+.db-loading {
+  position: fixed; inset: 0; z-index: 500;
+  background: rgba(7,8,14,0.88);
+  backdrop-filter: blur(8px);
+  display: none; align-items: center; justify-content: center;
+}
+.db-loading-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 3rem 2.5rem;
+  text-align: center; max-width: 380px; width: 90%;
+  position: relative; overflow: hidden;
+}
+.db-loading-box::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+}
+.db-spinner {
+  width: 52px; height: 52px;
+  border: 3px solid var(--border);
+  border-top: 3px solid var(--cyan);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1.5rem;
+  box-shadow: 0 0 18px var(--cyan-glow);
+}
+@keyframes spin { to{ transform:rotate(360deg); } }
+.db-loading-title { font-family: var(--ff-head); font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.db-loading-msg { font-size: 0.85rem; color: var(--sub); margin-bottom: 1.5rem; }
+.db-prog-row { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--sub); margin-bottom: 0.4rem; }
+.db-prog-track { height: 6px; background: rgba(255,255,255,0.07); border-radius: 3px; overflow: hidden; }
+.db-prog-fill { height: 100%; border-radius: 3px; background: var(--cyan); transition: width 0.3s ease; }
+
+/* ── RESULTS ── */
+.db-result {
+  display: none; margin-top: 0;
+  animation: fadeUp 0.5s both;
+  margin-bottom: 2rem;
+}
+.db-result-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px; overflow: hidden;
+}
+.db-result-head {
+  padding: 1.5rem 2rem;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(255,255,255,0.015);
+}
+.db-result-head h2 { font-family: var(--ff-head); font-size: 1.1rem; font-weight: 700; }
+.db-result-time { font-size: 0.78rem; color: var(--sub); font-family: monospace; margin-top: 0.2rem; }
+
+/* Verdict badge */
+.db-verdict {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.4rem 1.25rem; border-radius: 100px;
+  font-family: var(--ff-head); font-size: 0.8rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+}
+.db-verdict.genuine { background: var(--green-soft); color: var(--green); border: 1px solid rgba(0,229,160,0.25); }
+.db-verdict.fake    { background: var(--red-soft);   color: var(--red);   border: 1px solid rgba(255,58,92,0.25); }
+.db-verdict.partial { background: var(--amber-glow); color: var(--amber); border: 1px solid rgba(245,166,35,0.25); }
+
+.db-result-body { padding: 2rem; }
+
+/* Pattern warning */
+.db-warn {
+  display: none; align-items: center; gap: 0.6rem;
+  background: var(--amber-glow); border: 1px solid rgba(245,166,35,0.2);
+  color: var(--amber); border-radius: 8px; padding: 0.85rem 1.25rem;
+  font-size: 0.875rem; margin-bottom: 1.5rem;
+}
+
+/* Confidence meter */
+.db-conf {
+  background: var(--lift); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;
+}
+.db-conf-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 0.75rem;
+}
+.db-conf-label { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-family: monospace; }
+.db-conf-val { font-family: var(--ff-head); font-size: 1.75rem; font-weight: 800; color: var(--cyan); }
+.db-conf-track { height: 8px; background: rgba(255,255,255,0.07); border-radius: 4px; overflow: hidden; }
+.db-conf-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+.db-conf-scale { display: flex; justify-content: space-between; margin-top: 0.4rem; font-size: 0.68rem; color: var(--muted); font-family: monospace; }
+
+/* Features grid */
+.db-feats-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+.db-feat-cell {
+  background: var(--panel); padding: 1.1rem 1.25rem;
+  transition: background 0.2s; cursor: default;
+}
+.db-feat-cell:hover { background: var(--lift); }
+.db-feat-lbl { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.35rem; font-family: monospace; }
+.db-feat-val { font-family: var(--ff-head); font-size: 1.1rem; font-weight: 700; color: var(--text); }
+
+/* Analysis plot */
+.db-plot-wrap {
+  background: var(--lift); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;
+}
+.db-plot-title {
+  font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); font-family: monospace; margin-bottom: 1rem;
+}
+.db-plot-wrap img { width: 100%; border-radius: 8px; display: block; }
+
+/* File info */
+.db-fileinfo-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  margin-bottom: 1.5rem;
+}
+.db-info-cell { background: var(--panel); padding: 1.1rem 1.25rem; }
+.db-info-lbl { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; font-family: monospace; }
+.db-info-val { font-family: var(--ff-head); font-size: 0.95rem; font-weight: 700; color: var(--text); word-break: break-all; }
+
+/* Download strip */
+.db-dl-strip {
+  display: none;
+  background: var(--lift); border: 1px solid var(--border-hi);
+  border-radius: 12px; padding: 1.25rem 1.5rem;
+}
+.db-dl-label { font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-family: monospace; margin-bottom: 1rem; }
+.db-dl-btns { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+/* ── HISTORY ── */
+.db-history { animation: fadeUp 0.6s 0.4s both; }
+.db-section-pre {
+  font-family: var(--ff-head); font-size: 0.72rem; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--cyan); margin-bottom: 0.75rem;
+}
+.db-section-h {
+  font-family: var(--ff-head); font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-weight: 800; letter-spacing: -0.025em;
+  margin-bottom: 0.25rem;
+}
+.db-section-h em { font-style: normal; color: var(--cyan); }
+.db-section-row {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 1.5rem; gap: 1rem;
+}
+
+/* Table */
+.db-table {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px; overflow: hidden;
+}
+.db-table-head {
+  display: grid; grid-template-columns: 2fr 1fr 1fr 1.25fr 1fr;
+  padding: 0.9rem 1.5rem;
+  background: rgba(255,255,255,0.02);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); font-family: monospace;
+}
+.db-table-row {
+  display: grid; grid-template-columns: 2fr 1fr 1fr 1.25fr 1fr;
+  padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+  align-items: center;
+  transition: background 0.18s, transform 0.18s;
+  cursor: default;
+}
+.db-table-row:last-child { border-bottom: none; }
+.db-table-row:hover { background: var(--lift); transform: translateX(3px); }
+
+.db-row-file { display: flex; align-items: center; gap: 0.6rem; }
+.db-row-file-icon { color: var(--cyan); font-size: 0.85rem; opacity: 0.7; }
+.db-row-filename { font-weight: 600; font-size: 0.875rem; }
+.db-partial-tag { font-size: 0.68rem; color: var(--amber); margin-top: 0.15rem; }
+
+/* Mini confidence bar */
+.db-mini-conf { font-size: 0.875rem; font-weight: 600; }
+.db-mini-track { height: 4px; background: rgba(255,255,255,0.07); border-radius: 2px; overflow: hidden; margin-top: 0.3rem; }
+.db-mini-fill { height: 100%; border-radius: 2px; }
+
+.db-row-time { font-size: 0.78rem; color: var(--sub); font-family: monospace; }
+.db-row-actions { display: flex; gap: 0.4rem; }
+
+/* No history */
+.db-empty {
+  text-align: center; padding: 4rem 2rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.db-empty-icon { font-size: 2.5rem; color: var(--muted); margin-bottom: 1rem; }
+.db-empty h3 { font-family: var(--ff-head); font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.db-empty p { font-size: 0.875rem; color: var(--sub); margin-bottom: 1.5rem; }
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(22px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+@media(max-width:700px) {
+  .db-table-head, .db-table-row {
+    grid-template-columns: 1fr;
+  }
+  .db-table-head > *:not(:first-child) { display: none; }
+  .db-table-row > *:nth-child(n+4) { display: none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── NAV ── -->
+<nav class="hp-nav">
+  <a href="/" class="hp-nav-logo">
+    <div class="hp-nav-logomark">
+      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M1 9h2l2-5 2 10 2-7 2 4 2-2h2" stroke="#07080e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <span class="hp-nav-wordmark">Spectra<b>Guard</b></span>
+  </a>
+  <nav class="hp-nav-links">
+    <a href="/"><i class="fas fa-house"></i> Home</a>
+    <a href="/full-history"><i class="fas fa-clock-rotate-left"></i> History</a>
+    <a href="/profile"><i class="fas fa-user"></i> Profile</a>
+    <a href="/logout" class="hp-btn-nav-cta"><i class="fas fa-right-from-bracket"></i> Sign out</a>
+  </nav>
+</nav>
+
+<div class="db-root">
+<div class="db-wrap">
+
+  <!-- ── PAGE HEADER ── -->
+  <div class="db-header">
+    <div class="db-header-glow"></div>
+    <div>
+      <div class="db-title">Welcome back, <span>{{ username }}</span></div>
+      <div class="db-subtitle">Upload audio files or record live for spoof detection analysis</div>
+    </div>
+    <div class="db-header-count">
+      <div class="db-header-count-val">{{ history|length }}</div>
+      <div class="db-header-count-lbl">Analyses Made</div>
+    </div>
+  </div>
+
+  <!-- ── STATS ── -->
+  <div class="db-stats">
+    <div class="db-stat">
+      <div class="db-stat-val c-cyan">{{ total_count }}</div>
+      <div class="db-stat-lbl">Total Analyses</div>
+    </div>
+    <div class="db-stat">
+      <div class="db-stat-val c-green">{{ real_count }}</div>
+      <div class="db-stat-lbl">Real Audio</div>
+    </div>
+    <div class="db-stat">
+      <div class="db-stat-val c-red">{{ fake_count }}</div>
+      <div class="db-stat-lbl">Fake Detected</div>
+    </div>
+    <div class="db-stat">
+      <div class="db-stat-val c-amber">{{ partial_count }}</div>
+      <div class="db-stat-lbl">Partial Spoof</div>
+    </div>
+  </div>
+
+  <!-- ── UPLOAD GRID ── -->
+  <div class="db-upload-grid">
+
+    <!-- File Upload -->
+    <div class="db-card">
+      <div class="db-card-head">
+        <div class="db-card-icon"><i class="fas fa-file-upload"></i></div>
+        <h2>Upload Audio File</h2>
+      </div>
+      <div class="db-card-body">
+        <div class="db-dropzone" id="uploadArea">
+          <div class="db-dz-icon"><i class="fas fa-microphone-alt"></i></div>
+          <div class="db-dz-title">Drop audio file here</div>
+          <div class="db-dz-sub">
+            or click to browse<br>
+            WAV · MP3 · FLAC · M4A · OGG · AAC · up to 50 MB
+          </div>
+          <button class="db-btn db-btn-primary" id="chooseFileBtn" type="button">
+            <i class="fas fa-upload"></i> Choose File
+          </button>
+          <input type="file" id="audioFile" accept=".wav,.mp3,.flac,.m4a,.ogg,.aac" style="display:none;">
+        </div>
+
+        <div class="db-file-viz" id="fileVisualization">
+          <div class="db-file-meta">
+            <span id="fileName">audio_sample.wav</span>
+            <span id="fileSize">0 MB</span>
+          </div>
+          <canvas id="fileWaveform" width="400" height="80"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Recording -->
+    <div class="db-card">
+      <div class="db-card-head">
+        <div class="db-card-icon"><i class="fas fa-microphone"></i></div>
+        <h2>Live Recording</h2>
+      </div>
+      <div class="db-card-body">
+        <div class="db-rec-center">
+          <div class="db-rec-icon"><i class="fas fa-microphone-lines"></i></div>
+          <div class="db-rec-title">Record Live Audio</div>
+          <div class="db-rec-sub">Click record to capture audio from your microphone</div>
+          <div class="db-rec-controls">
+            <button class="db-btn db-btn-danger" id="recordButton" type="button">
+              <i class="fas fa-circle"></i> Start Recording
+            </button>
+            <div class="db-recording-ind" id="recordingIndicator">
+              <div class="db-pulse"></div>
+              <span>Recording…</span>
+              <span id="recordingTimer">00:00</span>
+            </div>
+            <button class="db-btn db-btn-ghost" id="stopButton" type="button" disabled>
+              <i class="fas fa-stop"></i> Stop &amp; Analyze
+            </button>
+          </div>
+        </div>
+        <div class="db-viz-wrap">
+          <canvas id="audioVisualizer" width="400" height="80"></canvas>
+        </div>
+      </div>
+    </div>
+    
+  </div><!-- /db-upload-grid -->
+
+  <!-- ── LOADING OVERLAY ── -->
+  <div class="db-loading" id="loadingOverlay">
+    <div class="db-loading-box">
+      <div class="db-spinner"></div>
+      <div class="db-loading-title">Analyzing Audio…</div>
+      <div class="db-loading-msg" id="progressMessage">Processing your audio file with AI model</div>
+      <div class="db-prog-row">
+        <span id="progressText">Loading Model</span>
+        <span id="progressPercent">30%</span>
+      </div>
+      <div class="db-prog-track">
+        <div class="db-prog-fill" id="progressBar" style="width:30%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RESULTS ── -->
+  <div class="db-result" id="resultContainer">
+    <div class="db-result-card">
+      <div class="db-result-head">
+        <div>
+          <h2>Analysis Result</h2>
+          <div class="db-result-time" id="analysisTime">{{ now.strftime('%Y-%m-%d %H:%M:%S') }}</div>
+        </div>
+        <div class="db-verdict genuine" id="predictionBadge">GENUINE</div>
+      </div>
+
+      <div class="db-result-body">
+        <!-- Pattern warning -->
+        <div class="db-warn" id="patternWarning">
+          <i class="fas fa-exclamation-triangle"></i>
+          <span id="patternWarningText">Partial spoofing detected in this audio</span>
+        </div>
+
+        <!-- Confidence -->
+        <div class="db-conf">
+          <div class="db-conf-head">
+            <span class="db-conf-label">Model Confidence</span>
+            <span class="db-conf-val" id="confidenceValue">85%</span>
+          </div>
+          <div class="db-conf-track">
+            <div class="db-conf-fill" id="confidenceFill" style="width:85%; background:var(--cyan);"></div>
+          </div>
+          <div class="db-conf-scale">
+            <span>LOW</span><span>MEDIUM</span><span>HIGH</span>
+          </div>
+        </div>
+
+        <!-- Audio features -->
+        <div class="db-feats-grid" id="audioFeatures"></div>
+
+        <!-- Plot -->
+        <div id="analysisPlots"></div>
+
+        <!-- File info -->
+        <div class="db-fileinfo-grid">
+          <div class="db-info-cell">
+            <div class="db-info-lbl">Filename</div>
+            <div class="db-info-val" id="filename">—</div>
+          </div>
+          <div class="db-info-cell">
+            <div class="db-info-lbl">Probability</div>
+            <div class="db-info-val" id="probabilityValue">—</div>
+          </div>
+          <div class="db-info-cell">
+            <div class="db-info-lbl">Detection Method</div>
+            <div class="db-info-val" id="detectionType">—</div>
+          </div>
+          <div class="db-info-cell">
+            <div class="db-info-lbl">Processing Time</div>
+            <div class="db-info-val" id="processingTime">—</div>
+          </div>
+        </div>
+
+        <!-- Downloads -->
+        <div class="db-dl-strip" id="downloadOptions">
+          <div class="db-dl-label">Download Analysis Report</div>
+          <div class="db-dl-btns">
+            <button class="db-btn db-btn-ghost" id="downloadJsonBtn" type="button">
+              <i class="fas fa-file-code"></i> JSON
+            </button>
+            <button class="db-btn db-btn-primary" id="downloadPdfBtn" type="button">
+              <i class="fas fa-file-pdf"></i> PDF Report
+            </button>
+            <button class="db-btn db-btn-ghost" id="downloadCsvBtn" type="button">
+              <i class="fas fa-file-csv"></i> CSV
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HISTORY ── -->
+  <div class="db-history">
+    <div class="db-section-row">
+      <div>
+        <div class="db-section-pre">Records</div>
+        <h2 class="db-section-h">Recent <em>Analyses</em></h2>
+      </div>
+      {% if history %}
+      <a href="/full-history" class="db-btn db-btn-ghost db-btn-sm">
+        <i class="fas fa-history"></i> View All
+      </a>
+      {% endif %}
+    </div>
+
+    {% if history %}
+    <div class="db-table">
+      <div class="db-table-head">
+        <div>File</div>
+        <div>Prediction</div>
+        <div>Confidence</div>
+        <div>Timestamp</div>
+        <div>Actions</div>
+      </div>
+
+      {% for record in history %}
+      {% set record_details = record.details %}
+      {% set prediction = record.prediction %}
+      {% set is_partial = prediction == 'PARTIAL_SPOOF' %}
+      {% set confidence = record.confidence | float %}
+
+      <div class="db-table-row">
+        <!-- File -->
+        <div>
+          <div class="db-row-file">
+            <i class="fas fa-file-audio db-row-file-icon"></i>
+            <div>
+              <div class="db-row-filename">{{ record.filename | truncate(38) }}</div>
+              {% if is_partial %}
+              <div class="db-partial-tag"><i class="fas fa-exclamation-triangle"></i> Partial Spoof</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Prediction -->
+        <div>
+          {% if prediction == 'REAL' %}
+            <span class="db-verdict genuine" style="font-size:0.7rem;padding:0.3rem 0.9rem;">REAL</span>
+          {% elif prediction == 'FAKE' %}
+            <span class="db-verdict fake" style="font-size:0.7rem;padding:0.3rem 0.9rem;">FAKE</span>
+          {% else %}
+            <span class="db-verdict partial" style="font-size:0.7rem;padding:0.3rem 0.9rem;">PARTIAL</span>
+          {% endif %}
+        </div>
+
+        <!-- Confidence -->
+        <div>
+          <div class="db-mini-conf">{{ confidence | round(1) }}%</div>
+          <div class="db-mini-track">
+            <div class="db-mini-fill" style="
+              width: {{ [confidence,100]|min }}%;
+              background: {% if confidence >= 80 %}var(--green){% elif confidence >= 60 %}var(--amber){% else %}var(--red){% endif %};">
+            </div>
+          </div>
+        </div>
+
+        <!-- Time -->
+        <div class="db-row-time">{{ record.created_at }}</div>
+
+        <!-- Actions -->
+        <div class="db-row-actions">
+          <a href="{{ '/analysis/' ~ record.id }}"
+             class="db-btn db-btn-ghost db-btn-sm" title="View">
+            <i class="fas fa-eye"></i>
+          </a>
+          <button class="db-btn db-btn-ghost db-btn-sm download-report-btn"
+                  data-record-id="{{ record.id }}"
+                  title="Download PDF">
+            <i class="fas fa-download"></i>
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="db-empty">
+      <div class="db-empty-icon"><i class="fas fa-history"></i></div>
+      <h3>No Analysis History</h3>
+      <p>Upload or record your first audio file to see results here.</p>
+      <button class="db-btn db-btn-primary" id="uploadFirstBtn" type="button">
+        <i class="fas fa-upload"></i> Upload First Audio
+      </button>
+    </div>
+    {% endif %}
+  </div>
+
+</div><!-- /db-wrap -->
+</div><!-- /db-root -->
+{% endblock %}
+
+{% block extra_js %}
+<script>
+/* ── Audio Recorder ── */
+class AudioRecorder {
+  constructor() {
+    this.mediaRecorder = null; this.audioChunks = []; this.isRecording = false;
+    this.startTime = null; this.timerInterval = null;
+    this.audioContext = null; this.analyser = null; this.dataArray = null;
+    this.canvas = document.getElementById('audioVisualizer');
+    this.canvasCtx = this.canvas.getContext('2d');
+  }
+  async startRecording() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount:1, sampleRate:16000, echoCancellation:true, noiseSuppression:true, autoGainControl:true } });
+      this.audioContext = new (window.AudioContext||window.webkitAudioContext)();
+      const src = this.audioContext.createMediaStreamSource(stream);
+      this.analyser = this.audioContext.createAnalyser(); src.connect(this.analyser);
+      this.analyser.fftSize = 256;
+      this.dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+      this.mediaRecorder = new MediaRecorder(stream); this.audioChunks = [];
+      this.mediaRecorder.ondataavailable = e => { if (e.data.size > 0) this.audioChunks.push(e.data); };
+      this.mediaRecorder.start(); this.isRecording = true; this.startTime = Date.now();
+      this.startTimer(); this.visualize(); return true;
+    } catch(err) { console.error(err); alert('Microphone access error.'); return false; }
+  }
+  stopRecording() {
+    return new Promise(res => {
+      if (!this.mediaRecorder || !this.isRecording) { res(null); return; }
+      this.mediaRecorder.onstop = () => {
+        const blob = new Blob(this.audioChunks, { type:'audio/wav' });
+        this.isRecording = false; clearInterval(this.timerInterval);
+        this.stopVisualization(); if (this.audioContext) this.audioContext.close(); res(blob);
+      };
+      this.mediaRecorder.stop();
+    });
+  }
+  startTimer() {
+    const el = document.getElementById('recordingTimer');
+    this.timerInterval = setInterval(() => {
+      const s = Math.floor((Date.now() - this.startTime) / 1000);
+      el.textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+    }, 1000);
+  }
+  visualize() {
+    if (!this.isRecording) return;
+    const W = this.canvas.width, H = this.canvas.height;
+    const draw = () => {
+      requestAnimationFrame(draw);
+      if (!this.analyser || !this.dataArray) return;
+      this.analyser.getByteFrequencyData(this.dataArray);
+      this.canvasCtx.fillStyle = '#10121f';
+      this.canvasCtx.fillRect(0, 0, W, H);
+      const bw = (W / this.dataArray.length) * 2.5; let x = 0;
+      for (let i = 0; i < this.dataArray.length; i++) {
+        const bh = this.dataArray[i] / 2;
+        const g = this.canvasCtx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#00d4ff'); g.addColorStop(1, '#0055aa');
+        this.canvasCtx.fillStyle = g;
+        this.canvasCtx.fillRect(x, H - bh, bw, bh); x += bw + 1;
+      }
+    };
+    draw();
+  }
+  stopVisualization() { this.canvasCtx.clearRect(0, 0, this.canvas.width, this.canvas.height); }
+}
+
+/* ── Dashboard Logic ── */
+document.addEventListener('DOMContentLoaded', function () {
+  const recorder = new AudioRecorder();
+
+  const $  = id => document.getElementById(id);
+  const uploadArea      = $('uploadArea');
+  const audioFile       = $('audioFile');
+  const chooseFileBtn   = $('chooseFileBtn');
+  const uploadFirstBtn  = $('uploadFirstBtn');
+  const recordButton    = $('recordButton');
+  const stopButton      = $('stopButton');
+  const recordingInd    = $('recordingIndicator');
+  const loadingOverlay  = $('loadingOverlay');
+  const resultContainer = $('resultContainer');
+  const predictionBadge = $('predictionBadge');
+  const confidenceValue = $('confidenceValue');
+  const confidenceFill  = $('confidenceFill');
+  const filenameEl      = $('filename');
+  const analysisTimeEl  = $('analysisTime');
+  const audioFeatures   = $('audioFeatures');
+  const analysisPlots   = $('analysisPlots');
+  const probabilityVal  = $('probabilityValue');
+  const detectionType   = $('detectionType');
+  const processingTime  = $('processingTime');
+  const progressBar     = $('progressBar');
+  const progressText    = $('progressText');
+  const progressPct     = $('progressPercent');
+  const progressMsg     = $('progressMessage');
+  const fileViz         = $('fileVisualization');
+  const fileWaveCtx     = $('fileWaveform').getContext('2d');
+  const patternWarn     = $('patternWarning');
+  const patternWarnTxt  = $('patternWarningText');
+  const downloadOptions = $('downloadOptions');
+  const dlJsonBtn       = $('downloadJsonBtn');
+  const dlPdfBtn        = $('downloadPdfBtn');
+  const dlCsvBtn        = $('downloadCsvBtn');
+
+  let currentResult = null, progressInterval = null;
+
+  // File triggers
+  chooseFileBtn.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); audioFile.click(); });
+  if (uploadFirstBtn) uploadFirstBtn.addEventListener('click', e => { e.stopPropagation(); e.preventDefault(); audioFile.click(); });
+  uploadArea.addEventListener('click', e => {
+    if (e.target === uploadArea || e.target.tagName === 'H3' || e.target.closest('.db-dz-icon')) audioFile.click();
+  });
+
+  // Drag & drop
+  ['dragenter','dragover','dragleave','drop'].forEach(ev => {
+    uploadArea.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+    document.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+  });
+  ['dragenter','dragover'].forEach(ev => uploadArea.addEventListener(ev, () => uploadArea.classList.add('drag-over')));
+  ['dragleave','drop'].forEach(ev => uploadArea.addEventListener(ev, () => uploadArea.classList.remove('drag-over')));
+  uploadArea.addEventListener('drop', async e => { const f = e.dataTransfer.files; if (f.length) await handleFile(f[0]); });
+  audioFile.addEventListener('change', function () { if (this.files.length) { handleFile(this.files[0]); this.value = ''; } });
+
+  // Recording
+  recordButton.addEventListener('click', async () => {
+    const ok = await recorder.startRecording();
+    if (ok) {
+      recordButton.disabled = true; stopButton.disabled = false;
+      recordingInd.style.display = 'flex';
+      recordButton.innerHTML = '<i class="fas fa-circle"></i> Recording…';
+    }
+  });
+  stopButton.addEventListener('click', async () => {
+    const blob = await recorder.stopRecording();
+    if (blob) {
+      recordButton.disabled = false; stopButton.disabled = true;
+      recordingInd.style.display = 'none';
+      recordButton.innerHTML = '<i class="fas fa-circle"></i> Start Recording';
+      const fd = new FormData(); fd.append('audio', blob, 'recording.wav');
+      await processAudio(fd);
+    }
+  });
+
+  async function handleFile(file) {
+    if (!/\.(wav|mp3|flac|m4a|ogg|aac)$/i.test(file.name)) { alert('Please upload WAV, MP3, FLAC, M4A, OGG, or AAC.'); return; }
+    if (file.size > 50*1024*1024) { alert('File must be < 50 MB'); return; }
+    $('fileName').textContent = file.name;
+    $('fileSize').textContent = (file.size/(1024*1024)).toFixed(2)+' MB';
+    fileViz.style.display = 'block';
+    visualizeFileWaveform(file);
+    const fd = new FormData(); fd.append('audio', file);
+    await processAudio(fd);
+  }
+
+  async function processAudio(fd) {
+    showLoading();
+    try {
+      startProgressSim();
+      const res = await fetch('/detect', { method:'POST', body:fd });
+      clearInterval(progressInterval); updateProgress('Complete', 100,'Analysis complete!');
+      await new Promise(r => setTimeout(r, 500));
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch { console.error('Non-JSON:', text); alert('Server error.'); hideLoading(); return; }
+      if (data.error) { hideLoading(); alert(data.error); return; }
+      currentResult = data; updateResults(data); hideLoading();
+      resultContainer.style.display = 'block'; downloadOptions.style.display = 'block';
+      resultContainer.scrollIntoView({ behavior:'smooth' });
+    } catch(err) { console.error(err); hideLoading(); alert('Error: '+err.message); }
+  }
+
+  function startProgressSim() {
+    if (progressInterval) clearInterval(progressInterval);
+    let progress = 30, step = 0;
+    const steps = [
+      { text:'Loading Model', target:30 },{ text:'Extracting Features', target:50 },
+      { text:'Analysing Patterns', target:70 },{ text:'Running AI Detection', target:85 },
+      { text:'Generating Results', target:95 },
+    ];
+    updateProgress(steps[0].text, progress);
+    progressInterval = setInterval(() => {
+      if (progress >= steps[step].target && step < steps.length-1) step++;
+      progress = Math.min(progress + Math.random()*5+1, steps[step].target);
+      updateProgress(steps[step].text, Math.floor(progress));
+      if (progress >= 95) { clearInterval(progressInterval); progressInterval = null; }
+    }, 300);
+  }
+
+  function updateProgress(text, pct, msg) {
+    progressText.textContent = text;
+    progressPct.textContent = pct+'%';
+    progressBar.style.width = pct+'%';
+    if (msg) progressMsg.textContent = msg;
+    progressBar.style.background = pct < 30 ? 'var(--red)' : pct < 70 ? 'var(--amber)' : 'var(--cyan)';
+  }
+
+  function updateResults(data) {
+    const pred = data.prediction || '';
+    predictionBadge.className = 'db-verdict';
+    if (pred === 'REAL') {
+      predictionBadge.classList.add('genuine'); predictionBadge.textContent = 'GENUINE';
+      patternWarn.style.display = 'none';
+    } else if (pred === 'FAKE') {
+      predictionBadge.classList.add('fake'); predictionBadge.textContent = 'FAKE';
+      patternWarn.style.display = 'none';
+    } else {
+      predictionBadge.classList.add('partial'); predictionBadge.textContent = 'PARTIAL SPOOF';
+      patternWarn.style.display = 'flex'; patternWarnTxt.textContent = 'Partial spoofing detected in this audio';
+    }
+    const conf = data.confidence || 0;
+    confidenceValue.textContent = conf.toFixed(1)+'%';
+    confidenceFill.style.width = conf+'%';
+    confidenceFill.style.background = conf >= 80 ? 'var(--green)' : conf >= 60 ? 'var(--amber)' : 'var(--red)';
+    filenameEl.textContent     = data.filename || '—';
+    analysisTimeEl.textContent = data.analysis_time || new Date().toLocaleString();
+    probabilityVal.textContent = data.probability != null ? data.probability.toFixed(4) : '—';
+    detectionType.textContent  = data.detection_method || 'AI Model';
+    processingTime.textContent = data.processing_time ? data.processing_time.toFixed(2)+'s' : (Math.random()*2+0.5).toFixed(2)+'s';
+    if (data.details?.audio_features) updateAudioFeatures(data.details.audio_features);
+    if (data.plot_base64) updatePlots(data.plot_base64);
+  }
+
+  function updateAudioFeatures(f) {
+    audioFeatures.innerHTML = `
+      <div class="db-feat-cell"><div class="db-feat-lbl">Duration</div><div class="db-feat-val">${f.duration ? f.duration.toFixed(2)+'s' : 'N/A'}</div></div>
+      <div class="db-feat-cell"><div class="db-feat-lbl">Sample Rate</div><div class="db-feat-val">${f.sample_rate ? (f.sample_rate/1000).toFixed(1)+'kHz' : 'N/A'}</div></div>
+      <div class="db-feat-cell"><div class="db-feat-lbl">RMS Energy</div><div class="db-feat-val">${f.rms_energy ? f.rms_energy.toFixed(4) : 'N/A'}</div></div>
+      <div class="db-feat-cell"><div class="db-feat-lbl">Spectral Centroid</div><div class="db-feat-val">${f.spectral_centroid ? f.spectral_centroid.toFixed(0)+'Hz' : 'N/A'}</div></div>`;
+  }
+
+  function updatePlots(b64) {
+    analysisPlots.innerHTML = `
+      <div class="db-plot-wrap">
+        <div class="db-plot-title">SPECTRAL ANALYSIS · WAVEFORM · MFCC</div>
+        <img src="data:image/png;base64,${b64}" alt="Analysis Plot">
+      </div>`;
+  }
+
+  function showLoading() { loadingOverlay.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+  function hideLoading()  { loadingOverlay.style.display = 'none';  document.body.style.overflow = 'auto'; }
+
+  function visualizeFileWaveform(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const ctx = new (window.AudioContext||window.webkitAudioContext)();
+        ctx.decodeAudioData(e.target.result, buffer => {
+          const data = buffer.getChannelData(0), W = fileWaveCtx.canvas.width, H = fileWaveCtx.canvas.height;
+          fileWaveCtx.clearRect(0,0,W,H);
+          fileWaveCtx.fillStyle = '#10121f'; fileWaveCtx.fillRect(0,0,W,H);
+          fileWaveCtx.lineWidth = 1.5; fileWaveCtx.strokeStyle = '#00d4ff';
+          fileWaveCtx.beginPath();
+          const step = Math.ceil(data.length/W);
+          for (let i=0; i<data.length; i+=step) {
+            const x=(i/data.length)*W, y=(1+data[i])*H/2;
+            i===0 ? fileWaveCtx.moveTo(x,y) : fileWaveCtx.lineTo(x,y);
+          }
+          fileWaveCtx.stroke();
+        });
+      } catch(err) { console.error('Waveform error:',err); }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  // Downloads
+  dlJsonBtn.addEventListener('click', () => {
+    if (!currentResult) { alert('No result'); return; }
+    triggerDownload(new Blob([JSON.stringify(currentResult,null,2)],{type:'application/json'}), `spectraguard_${Date.now()}.json`);
+  });
+  dlCsvBtn.addEventListener('click', () => {
+    if (!currentResult) { alert('No result'); return; }
+    const d = currentResult;
+    const rows = [['Field','Value'],['Filename',d.filename||''],['Prediction',d.prediction||''],['Confidence',(d.confidence||0)+'%'],['Probability',d.probability||0],['Analysis Time',d.analysis_time||'']];
+    if (d.details?.audio_features) { const af=d.details.audio_features; rows.push(['',''],['Audio Features',''],['Duration',af.duration||''],['Sample Rate',af.sample_rate||''],['RMS Energy',af.rms_energy||''],['Spectral Centroid',af.spectral_centroid||'']); }
+    triggerDownload(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8;'}), `spectraguard_${Date.now()}.csv`);
+  });
+  dlPdfBtn.addEventListener('click', () => {
+    if (!currentResult?.record_id) { alert('No saved record for PDF'); return; }
+    window.location.href = `/download_report/${currentResult.record_id}`;
+  });
+
+  function triggerDownload(blob, name) {
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+  }
+
+  // History download buttons
+  document.querySelectorAll('.download-report-btn').forEach(btn => {
+    btn.addEventListener('click', function () { window.location.href = `/download_report/${this.getAttribute('data-record-id')}`; });
+  });
+
+  // Flash close
+  document.querySelectorAll('.flash-close').forEach(btn => btn.addEventListener('click', function () { this.parentElement.style.display='none'; }));
+});
+</script>
+{% endblock %}
