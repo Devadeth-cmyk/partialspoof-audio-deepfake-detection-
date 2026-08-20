@@ -8,7 +8,7 @@ The system combines **audio signal processing, Log-Mel Spectrogram features, dee
 
 ## Features
 
-### 🎙️ Audio Analysis
+###  Audio Analysis
 
 - Upload audio files for offline analysis
 - Real-time microphone recording and monitoring
@@ -18,7 +18,7 @@ The system combines **audio signal processing, Log-Mel Spectrogram features, dee
 - Sliding-window segment analysis
 - Segment-level spoof probability estimation
 
-### 🤖 Deepfake Detection
+###  Deepfake Detection
 
 The system classifies speech into:
 
@@ -26,11 +26,11 @@ The system classifies speech into:
 - **Partial Spoof** — genuine speech containing manipulated/spoofed regions
 - **Full Spoof** — predominantly or completely synthetic/manipulated speech
 
-### 📍 Partial Spoof Localization
+###  Partial Spoof Localization
 
 SpectraGuard does more than classify an entire recording. It analyzes individual audio segments and identifies regions with elevated spoof probability, allowing potentially manipulated portions of speech to be localized on a timeline.
 
-### 📊 Visualization
+###  Visualization
 
 The application provides visual analysis including:
 
@@ -40,11 +40,11 @@ The application provides visual analysis including:
 - Segment-level detection results
 - Spoof region visualization
 
-### 📄 PDF Reports
+###  PDF Reports
 
 Detection results can be exported as PDF reports containing relevant analysis information and visualizations.
 
-### 👤 User Management
+###  User Management
 
 The application includes:
 
@@ -54,7 +54,7 @@ The application includes:
 - User-specific detection history
 - Historical detection result retrieval
 
-### 🧹 Automatic File Cleanup
+###  Automatic File Cleanup
 
 Uploaded files are automatically cleaned up periodically to prevent temporary audio files from accumulating indefinitely.
 
@@ -480,21 +480,3 @@ APJ Abdul Kalam Technological University, Kerala
 
 [GitHub Repository](https://github.com/Devadeth-cmyk/partialspoof-audio-deepfake-detection-)
 
-## Acknowledgements
-
-This project builds upon research and publicly available resources in the fields of:
-
-- Audio deepfake detection
-- Automatic speaker verification anti-spoofing
-- Partial spoof detection
-- Speech signal processing
-- Deep learning
-- Transformer and Conformer architectures
-
-Datasets and research resources should be cited appropriately when used for training, evaluation, or academic publication.
-
-## ⭐ Project Status
-
-**Active research and development project**
-
-The application currently provides an integrated Flask-based interface for audio deepfake detection, segment-level analysis, visualization, user history, and PDF reporting. Further work is focused on improving model robustness, evaluation, deployment, and real-time performance.
